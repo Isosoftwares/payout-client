@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import useAxiosPrivate from '../../hooks/useAxiosPrivate';
 import { toast } from 'react-toastify';
-import { ArrowUpTrayIcon, ArrowDownTrayIcon, Cog6ToothIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
+import { ArrowUpTrayIcon, ArrowDownTrayIcon, Cog6ToothIcon, CheckCircleIcon, ArrowUturnLeftIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
+import ReverseUploadModal from './ReverseUploadModal';
 
 export default function AdminPayments() {
   const axios = useAxiosPrivate();
@@ -11,6 +12,15 @@ export default function AdminPayments() {
   const [uploadReport, setUploadReport] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+
+  // Reversal State
+  const [reversalHistoryId, setReversalHistoryId] = useState(null);
+  const [showReversalModal, setShowReversalModal] = useState(false);
+
+  const handleOpenReverseModal = (id) => {
+    setReversalHistoryId(id);
+    setShowReversalModal(true);
+  };
   
   // Settings State
   const [localSettings, setLocalSettings] = useState([]);
@@ -265,48 +275,102 @@ export default function AdminPayments() {
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Matched</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Errors</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {isLoadingHistories ? (
-                <tr><td colSpan="7" className="px-4 py-4 text-center text-sm text-gray-500">Loading history...</td></tr>
+                <tr><td colSpan="8" className="px-4 py-4 text-center text-sm text-gray-500">Loading history...</td></tr>
               ) : histories.length === 0 ? (
-                <tr><td colSpan="7" className="px-4 py-4 text-center text-sm text-gray-500">No upload history found.</td></tr>
+                <tr><td colSpan="8" className="px-4 py-4 text-center text-sm text-gray-500">No upload history found.</td></tr>
               ) : (
-                histories.map((history) => (
-                  <tr key={history._id}>
-                    <td className="px-4 py-3 text-sm text-gray-900 whitespace-nowrap">
-                      {new Date(history.createdAt).toLocaleString()}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-500 whitespace-nowrap">
-                      {history.fileName}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-500 whitespace-nowrap">
-                      {history.uploadedBy?.profile?.firstName 
-                        ? `${history.uploadedBy.profile.firstName} ${history.uploadedBy.profile.lastName || ''}`
-                        : history.uploadedBy?.email || 'Unknown'}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-900 whitespace-nowrap">
-                      {history.totalProcessed}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-green-600 font-medium whitespace-nowrap">
-                      {history.totalMatched}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-red-600 font-medium whitespace-nowrap">
-                      {history.errors?.length || 0}
-                    </td>
-                    <td className="px-4 py-3 text-sm font-medium whitespace-nowrap">
-                      <button
-                        onClick={() => handleDownloadReport(history._id)}
-                        className="inline-flex items-center space-x-1.5 px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md border border-blue-200 transition-colors"
-                      >
-                        <ArrowDownTrayIcon className="w-3.5 h-3.5" />
-                        <span>Download CSV</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                histories.map((history) => {
+                  const diffHours = (Date.now() - new Date(history.createdAt).getTime()) / (1000 * 60 * 60);
+                  const isExpired = diffHours > 48;
+
+                  return (
+                    <tr key={history._id} className={history.isReversed ? "bg-rose-50/20" : ""}>
+                      <td className="px-4 py-3 text-sm text-gray-900 whitespace-nowrap">
+                        {new Date(history.createdAt).toLocaleString()}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-700 font-medium whitespace-nowrap">
+                        {history.fileName}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-500 whitespace-nowrap">
+                        {history.uploadedBy?.profile?.firstName 
+                          ? `${history.uploadedBy.profile.firstName} ${history.uploadedBy.profile.lastName || ''}`
+                          : history.uploadedBy?.email || 'Unknown'}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-900 whitespace-nowrap font-mono">
+                        {history.totalProcessed}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-green-600 font-medium whitespace-nowrap font-mono">
+                        {history.totalMatched}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-red-600 font-medium whitespace-nowrap font-mono">
+                        {history.errors?.length || 0}
+                      </td>
+                      <td className="px-4 py-3 text-xs whitespace-nowrap">
+                        {history.isReversed ? (
+                          <div className="flex flex-col">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full font-bold bg-rose-50 text-rose-700 border border-rose-200 w-max">
+                              Reversed
+                            </span>
+                            {history.reversedAt && (
+                              <span className="text-[10px] text-gray-400 mt-0.5">
+                                {new Date(history.reversedAt).toLocaleDateString()}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 w-max">
+                            Applied
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-sm font-medium whitespace-nowrap">
+                        <div className="flex items-center space-x-2">
+                          <button
+                            onClick={() => handleDownloadReport(history._id)}
+                            className="inline-flex items-center space-x-1 px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md border border-blue-200 transition-colors"
+                            title="Download CSV report"
+                          >
+                            <ArrowDownTrayIcon className="w-3.5 h-3.5" />
+                            <span>CSV</span>
+                          </button>
+
+                          {history.isReversed ? (
+                            <button
+                              onClick={() => handleOpenReverseModal(history._id)}
+                              className="inline-flex items-center space-x-1 px-2.5 py-1 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md border border-gray-300 transition-colors"
+                              title="View reversal details"
+                            >
+                              <InformationCircleIcon className="w-3.5 h-3.5 text-gray-500" />
+                              <span>Details</span>
+                            </button>
+                          ) : isExpired ? (
+                            <span
+                              className="text-[11px] text-gray-400 font-medium px-2 py-1 bg-gray-50 rounded border border-gray-200 cursor-not-allowed"
+                              title="Cannot reverse: Uploaded more than 48 hours ago"
+                            >
+                              Expired (&gt;48h)
+                            </span>
+                          ) : (
+                            <button
+                              onClick={() => handleOpenReverseModal(history._id)}
+                              className="inline-flex items-center space-x-1 px-2.5 py-1 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-md border border-rose-200 transition-colors shadow-2xs"
+                              title="Reverse this payment upload and roll back amounts"
+                            >
+                              <ArrowUturnLeftIcon className="w-3.5 h-3.5" />
+                              <span>Reverse</span>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -371,6 +435,20 @@ export default function AdminPayments() {
           </div>
         </div>
       )}
+      {/* Reversal Confirmation & Preview Modal */}
+      <ReverseUploadModal
+        isOpen={showReversalModal}
+        onClose={() => {
+          setShowReversalModal(false);
+          setReversalHistoryId(null);
+        }}
+        historyId={reversalHistoryId}
+        onSuccess={() => {
+          queryClient.invalidateQueries(['payment-upload-histories']);
+          queryClient.invalidateQueries(['admin-payout-names']);
+          queryClient.invalidateQueries(['daily-report']);
+        }}
+      />
     </div>
   );
 }
