@@ -11,6 +11,7 @@ import CreateSubaccountModal from "./CreateSubaccountModal";
 import UploadBacklogModal from "./UploadBacklogModal";
 import ClientPayoutNamesTab from "./ClientPayoutNamesTab";
 import ClientSubaccountsTab from "./ClientSubaccountsTab";
+import AdminClientPaymentMethods from "./AdminClientPaymentMethods";
 import {
   ArrowLeftIcon,
   PencilIcon,
@@ -776,60 +777,16 @@ function ClientDetails() {
           {/* Tab 3: Payment Methods & Accounts */}
           {activeTab === "payment-methods" && (
             <div className="space-y-6">
-              <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-                <h3 className="text-lg font-bold text-gray-900 mb-6 flex items-center">
-                  <CreditCardIcon className="h-6 w-6 mr-3 text-primary" />
-                  Payout Methods
-                </h3>
-                
-                <div className="space-y-4">
-                  {(!client?.paymentMethods || client.paymentMethods.length === 0) ? (
-                    <div className="text-center py-6 text-gray-500 bg-gray-50 rounded-xl border border-dashed border-gray-200">
-                      No payment methods added by this client yet.
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {client.paymentMethods.map((method) => (
-                        <div key={method._id} className="flex items-start space-x-4 p-4 rounded-xl border border-gray-100 bg-gray-50/70">
-                          <div className="mt-1">
-                            {getMethodIcon(method.type)}
-                          </div>
-                          <div className="flex-1">
-                            <div className="flex items-center space-x-2">
-                              <h4 className="text-sm font-bold text-gray-900 capitalize">
-                                {method.type === 'mpesa' ? 'M-Pesa' : method.type === 'bank' ? 'Bank Transfer' : 'Crypto Wallet'}
-                              </h4>
-                              {method.isDefault && (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">
-                                  <CheckBadgeIcon className="h-3 w-3 mr-1" /> Preferred
-                                </span>
-                              )}
-                            </div>
-                            
-                            <div className="mt-1 text-xs text-gray-600">
-                              {method.type === 'mpesa' && (
-                                <p>{method.details.name} • {method.details.phone} • <span className="font-semibold text-gray-700">KES</span></p>
-                              )}
-                              {method.type === 'bank' && (
-                                <div>
-                                  <p>{method.details.bankName} • {method.details.accountNumber}</p>
-                                  <p className="text-gray-500 mt-0.5">{method.details.accountName} • <span className="font-semibold text-gray-700">{method.details.bankCurrency || 'KES'}</span></p>
-                                </div>
-                              )}
-                              {method.type === 'crypto' && (
-                                <div>
-                                  <p className="font-medium text-gray-700">{method.details.currency} ({method.details.network})</p>
-                                  <p className="text-gray-500 mt-0.5 break-all">{method.details.address}</p>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
+              <AdminClientPaymentMethods
+                clientId={_id}
+                clientName={
+                  client?.profile?.firstName
+                    ? `${client.profile.firstName} ${client.profile.lastName || ''}`.trim()
+                    : client?.email
+                }
+                methods={client?.paymentMethods || []}
+                onRefetch={refetch}
+              />
             </div>
           )}
         </div>
