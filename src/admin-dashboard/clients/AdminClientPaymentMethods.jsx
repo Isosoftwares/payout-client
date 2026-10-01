@@ -18,7 +18,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { StarIcon as StarIconSolid } from '@heroicons/react/24/solid';
 
-const CURRENCIES = ['KES', 'USD', 'EUR', 'GBP'];
+const CURRENCIES = ['KES', 'USD',];
 const CRYPTO_CURRENCIES = ['USDT', 'USDC', 'BTC', 'ETH'];
 const CRYPTO_NETWORKS = {
   USDT: ['TRC20', 'ERC20', 'BEP20', 'Polygon'],
