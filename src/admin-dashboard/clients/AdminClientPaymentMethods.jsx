@@ -142,7 +142,7 @@ function PaymentMethodForm({ form, onChange, onDetailChange, onSubmit, onCancel,
           >
             <option value="bank">Bank Transfer</option>
             <option value="mpesa">M-Pesa</option>
-            <option value="crypto">Cryptocurrency</option>
+            {/* <option value="crypto">Cryptocurrency</option> */}
           </select>
         </div>
         <div className="flex items-end pb-1">
