@@ -12,6 +12,7 @@ import UploadBacklogModal from "./UploadBacklogModal";
 import ClientPayoutNamesTab from "./ClientPayoutNamesTab";
 import ClientSubaccountsTab from "./ClientSubaccountsTab";
 import AdminClientPaymentMethods from "./AdminClientPaymentMethods";
+import ClientPaymentHistoryTab from "./ClientPaymentHistoryTab";
 import {
   ArrowLeftIcon,
   PencilIcon,
@@ -37,6 +38,7 @@ import {
   TagIcon,
   UserPlusIcon,
   UserGroupIcon,
+  DocumentTextIcon,
 } from "@heroicons/react/24/outline";
 import useAuth from "../../hooks/useAuth";
 
@@ -189,10 +191,13 @@ function ClientDetails() {
 
   const totalReceived = client?.totalReceivedUSD || 0;
   const totalMatured = client?.totalMaturedUSD || 0;
-  const totalPaid = client?.totalPaidUSD || 0;
+  const totalPaid = client?.totalPaidGrossUSD || client?.totalPaidUSD || 0;
   const totalFees = client?.totalFeesUSD || 0;
-  const totalUnpaid = totalReceived + totalMatured;
-  const totalGross = totalUnpaid + totalPaid;
+  const totalNetPaid = client?.totalNetPaidUSD !== undefined ? client.totalNetPaidUSD : (totalPaid - totalFees);
+  const totalUnpaid = client?.totalUnpaidUSD !== undefined ? client.totalUnpaidUSD : (totalReceived + totalMatured);
+  const allTimeGross = client?.allTimeGrossUSD || (totalUnpaid + totalPaid);
+  const multiPaymentCount = client?.multiPaymentNamesCount || 0;
+  const namesWithBalanceCount = client?.namesWithBalanceCount || 0;
 
   const clientPayoutNames = payoutNamesData?.data?.data || [];
   const allocatedUnclaimedCount = clientPayoutNames.filter(pn => pn.status === 'allocated').length;
@@ -474,43 +479,126 @@ function ClientDetails() {
             </div>
 
             {/* Financial Overview Card */}
-            <div className="bg-white rounded-xl border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-6">
-                Financial Overview
-              </h3>
+            <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-6 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900 tracking-tight">
+                    Client Financial Overview & Balances
+                  </h3>
+                  <p className="text-xs text-gray-500">
+                    All-time gross received, live unpaid balances breakdown, and historical disbursements.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    Fee Rate: {client?.feePercentage || 0}%
+                  </span>
+                  {multiPaymentCount > 0 && (
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300">
+                      ⚡ {multiPaymentCount} Multi-Payment Names
+                    </span>
+                  )}
+                </div>
+              </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-gray-900">
-                    ${totalGross.toFixed(2)}
+              {/* Primary Lifetime Banner */}
+              <div className="bg-blue-900 rounded-xl p-5 text-white shadow-md relative overflow-hidden">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-wider text-blue-200">
+                      All-Time Lifetime Gross Received
+                    </div>
+                    <div className="text-3xl md:text-4xl font-extrabold font-mono tracking-tight text-white mt-1">
+                      ${allTimeGross.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
+                    <p className="text-xs text-blue-200/80 mt-1 max-w-xl">
+                      Total cumulative gross payments ever uploaded and credited to this client across all payout names and subaccounts.
+                    </p>
                   </div>
-                  <div className="text-sm text-gray-500 mt-1">
-                    Total Gross
+
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3 bg-white/10 backdrop-blur-xs p-3 rounded-lg border border-white/15">
+                    <div>
+                      <div className="text-[10px] text-blue-200 font-medium">Unpaid Remaining</div>
+                      <div className="text-sm font-bold font-mono text-white">${totalUnpaid.toFixed(2)}</div>
+                    </div>
+                    <div className="h-6 w-px bg-white/20" />
+                    <div>
+                      <div className="text-[10px] text-emerald-300 font-medium">Completed Paid</div>
+                      <div className="text-sm font-bold font-mono text-emerald-300">${totalPaid.toFixed(2)}</div>
+                    </div>
+                    <div className="h-6 w-px bg-white/20" />
+                    <div>
+                      <div className="text-[10px] text-red-300 font-medium">Platform Fees Cut</div>
+                      <div className="text-sm font-bold font-mono text-red-300">${totalFees.toFixed(2)}</div>
+                    </div>
                   </div>
                 </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-red-600">
-                    ${totalFees.toFixed(2)}
+              </div>
+
+              {/* Detailed Breakdown Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* 1. Matured Balance (Ready for Payout) */}
+                <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 relative">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-emerald-900">Matured (Ready Payout)</span>
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                      Ready Now
+                    </span>
                   </div>
-                  <div className="text-sm text-gray-500 mt-1">
-                    The Cut (Fees)
+                  <div className="text-2xl font-bold font-mono text-emerald-700 mt-2">
+                    ${totalMatured.toFixed(2)}
                   </div>
+                  <p className="text-[11px] text-emerald-800/80 mt-1">
+                    Funds past maturity date ready to be selected for batch payouts.
+                  </p>
                 </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600">
+
+                {/* 2. Unmatured Balance (Holding Period) */}
+                <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/40 relative">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-blue-900">Unmatured (Holding)</span>
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">
+                      Waiting Period
+                    </span>
+                  </div>
+                  <div className="text-2xl font-bold font-mono text-blue-700 mt-2">
+                    ${totalReceived.toFixed(2)}
+                  </div>
+                  <p className="text-[11px] text-blue-800/80 mt-1">
+                    Active balances received but still within the maturity wait duration.
+                  </p>
+                </div>
+
+                {/* 3. Total Unpaid Active Balance */}
+                <div className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/30">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-indigo-900">Total Unpaid Balance</span>
+                    <span className="text-[10px] font-mono text-indigo-700 font-bold">
+                      {namesWithBalanceCount} names
+                    </span>
+                  </div>
+                  <div className="text-2xl font-bold font-mono text-indigo-900 mt-2">
+                    ${totalUnpaid.toFixed(2)}
+                  </div>
+                  <p className="text-[11px] text-indigo-800/80 mt-1">
+                    Combined active balance (Matured ${totalMatured.toFixed(2)} + Unmatured ${totalReceived.toFixed(2)}).
+                  </p>
+                </div>
+
+                {/* 4. Total Paid & Fees */}
+                <div className="p-4 rounded-xl border border-gray-200 bg-gray-50/60">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-gray-700">Total Paid Out</span>
+                    <span className="text-[10px] font-mono text-gray-500 font-bold">
+                      Net: ${totalNetPaid.toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="text-2xl font-bold font-mono text-gray-900 mt-2">
                     ${totalPaid.toFixed(2)}
                   </div>
-                  <div className="text-sm text-gray-500 mt-1">
-                    Paid Out
-                  </div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-purple-600">
-                    ${(client?.totalProfitUSD || 0).toFixed(2)}
-                  </div>
-                  <div className="text-sm text-gray-500 mt-1">
-                    Total Profit Generated
-                  </div>
+                  <p className="text-[11px] text-gray-500 mt-1">
+                    Fees cut: <span className="text-red-600 font-semibold">${totalFees.toFixed(2)}</span> ({client?.feePercentage || 0}%).
+                  </p>
                 </div>
               </div>
             </div>
@@ -739,6 +827,18 @@ function ClientDetails() {
                 {(client?.paymentMethods?.length || 0) + virtualAccounts.length}
               </span>
             </button>
+
+            <button
+              onClick={() => setActiveTab("payment-history")}
+              className={`pb-4 px-1 inline-flex items-center space-x-2 text-sm font-semibold border-b-2 transition-all ${
+                activeTab === "payment-history"
+                  ? "border-emerald-600 text-emerald-600"
+                  : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+              }`}
+            >
+              <DocumentTextIcon className="w-5 h-5" />
+              <span>Financial Ledger & History</span>
+            </button>
           </div>
 
           {/* Tab 1: Payout Names */}
@@ -788,6 +888,18 @@ function ClientDetails() {
                 onRefetch={refetch}
               />
             </div>
+          )}
+
+          {/* Tab 4: Financial Ledger & History */}
+          {activeTab === "payment-history" && (
+            <ClientPaymentHistoryTab
+              clientId={_id}
+              clientName={
+                client?.profile?.firstName
+                  ? `${client.profile.firstName} ${client.profile.lastName || ''}`.trim()
+                  : client?.email
+              }
+            />
           )}
         </div>
       </div>

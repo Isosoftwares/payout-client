@@ -2,8 +2,16 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import useAxiosPrivate from '../../hooks/useAxiosPrivate';
 import { toast } from 'react-toastify';
-import { MagnifyingGlassIcon, ArrowUpTrayIcon, TrashIcon, DocumentTextIcon } from '@heroicons/react/24/outline';
+import {
+  MagnifyingGlassIcon,
+  ArrowUpTrayIcon,
+  TrashIcon,
+  DocumentTextIcon,
+  BanknotesIcon,
+  PlusCircleIcon,
+} from '@heroicons/react/24/outline';
 import PayoutNameLogsModal from '../../components/PayoutNameLogsModal';
+import AddSinglePaymentModal from './AddSinglePaymentModal';
 
 export default function AdminPayoutNames() {
   const axios = useAxiosPrivate();
@@ -19,6 +27,13 @@ export default function AdminPayoutNames() {
   const [page, setPage] = useState(1);
   const [limit] = useState(100);
   const [selectedPayoutNameForLogs, setSelectedPayoutNameForLogs] = useState(null);
+  const [isAddPaymentModalOpen, setIsAddPaymentModalOpen] = useState(false);
+  const [paymentTargetPayoutName, setPaymentTargetPayoutName] = useState(null);
+
+  const handleOpenAddPayment = (payoutName = null) => {
+    setPaymentTargetPayoutName(payoutName);
+    setIsAddPaymentModalOpen(true);
+  };
 
   // Clients for optional pre-allocation dropdown
   const { data: clientsData } = useQuery({
@@ -127,12 +142,22 @@ export default function AdminPayoutNames() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8" onDragOver={(e) => e.preventDefault()} onDrop={(e) => e.preventDefault()}>
-      <div className="sm:flex sm:items-center">
+      <div className="sm:flex sm:items-center sm:justify-between">
         <div className="sm:flex-auto">
           <h1 className="text-2xl font-bold text-gray-900">Payout Names Inventory</h1>
           <p className="mt-2 text-sm text-gray-700">
             Manage the pool of payout names available for clients, upload new batches via CSV or Excel, and inspect or pre-allocate names.
           </p>
+        </div>
+        <div className="mt-4 sm:mt-0 sm:ml-4 flex items-center space-x-3">
+          <button
+            type="button"
+            onClick={() => handleOpenAddPayment(null)}
+            className="inline-flex items-center space-x-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
+          >
+            <BanknotesIcon className="w-5 h-5" />
+            <span>Add Single Payment</span>
+          </button>
         </div>
       </div>
 
@@ -307,11 +332,30 @@ export default function AdminPayoutNames() {
                   ) : payoutNames.length === 0 ? (
                     <tr><td colSpan="9" className="p-4 text-center">No names found.</td></tr>
                   ) : (
-                    payoutNames.map((item) => (
-                      <tr key={item._id}>
-                        <td className="whitespace-nowrap px-3 py-4 text-sm font-medium text-gray-900">
-                          {item.name}
-                        </td>
+                    payoutNames.map((item) => {
+                      const hasMulti = item.hasMultiplePayments || item.paymentReceivedCount > 1;
+                      return (
+                        <tr
+                          key={item._id}
+                          className={`transition-colors ${
+                            hasMulti
+                              ? 'bg-amber-50/40 hover:bg-amber-100/50 border-l-4 border-amber-400'
+                              : 'hover:bg-gray-50/70'
+                          }`}
+                        >
+                          <td className="whitespace-nowrap px-3 py-4 text-sm font-medium text-gray-900">
+                            <div className="flex items-center space-x-2">
+                              <span>{item.name}</span>
+                              {hasMulti && (
+                                <span
+                                  className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shadow-xs"
+                                  title={`Received ${item.paymentReceivedCount} payments`}
+                                >
+                                  ⚡ {item.paymentReceivedCount}x Payments
+                                </span>
+                              )}
+                            </div>
+                          </td>
                         <td className="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
                           {item.routingNumber}
                         </td>
@@ -389,8 +433,16 @@ export default function AdminPayoutNames() {
                         <td className="relative whitespace-nowrap py-4 pl-3 pr-4 text-right text-sm font-medium sm:pr-6">
                           <div className="flex items-center justify-end space-x-2">
                             <button
+                              type="button"
+                              onClick={() => handleOpenAddPayment(item)}
+                              className="p-1.5 text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                              title="Add Single Payment"
+                            >
+                              <BanknotesIcon className="h-5 w-5" />
+                            </button>
+                            <button
                               onClick={() => setSelectedPayoutNameForLogs(item)}
-                              className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
+                              className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
                               title="View Activity Logs & Narration"
                             >
                               <DocumentTextIcon className="h-5 w-5" />
@@ -406,7 +458,8 @@ export default function AdminPayoutNames() {
                           </div>
                         </td>
                       </tr>
-                    ))
+                    );
+                  })
                   )}
                 </tbody>
               </table>
@@ -479,6 +532,15 @@ export default function AdminPayoutNames() {
         onClose={() => setSelectedPayoutNameForLogs(null)}
         payoutNameId={selectedPayoutNameForLogs?._id}
         payoutNameTitle={selectedPayoutNameForLogs?.name}
+      />
+
+      <AddSinglePaymentModal
+        isOpen={isAddPaymentModalOpen}
+        onClose={() => {
+          setIsAddPaymentModalOpen(false);
+          setPaymentTargetPayoutName(null);
+        }}
+        preselectedPayoutName={paymentTargetPayoutName}
       />
     </div>
   );

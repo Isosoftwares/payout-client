@@ -1,7 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import useAxiosPrivate from '../../hooks/useAxiosPrivate';
 import { toast } from 'react-toastify';
+import AdminClientPaymentMethods from '../clients/AdminClientPaymentMethods';
+import {
+  UserGroupIcon,
+  CreditCardIcon,
+  PlusCircleIcon,
+  ChevronDownIcon,
+} from '@heroicons/react/24/outline';
 
 export default function ProcessPayouts() {
   const axios = useAxiosPrivate();
@@ -11,6 +18,8 @@ export default function ProcessPayouts() {
   const [selectedClientId, setSelectedClientId] = useState('');
   const [selectedNames, setSelectedNames] = useState([]);
   const [maturityDateFilter, setMaturityDateFilter] = useState('');
+  const [showPaymentMethodsModal, setShowPaymentMethodsModal] = useState(false);
+  const [showClientsTable, setShowClientsTable] = useState(false);
   
   // Execution State
   const [payoutCurrency, setPayoutCurrency] = useState('USD');
@@ -122,6 +131,24 @@ export default function ProcessPayouts() {
     }
   };
 
+  // Auto-select payment method if current is invalid or empty when client methods change
+  useEffect(() => {
+    if (selectedClient && selectedClient.paymentMethods && selectedClient.paymentMethods.length > 0) {
+      const exists = selectedClient.paymentMethods.some(pm => pm._id === paymentMethodId);
+      if (!exists) {
+        const defaultMethod = selectedClient.paymentMethods.find(pm => pm.isDefault) || selectedClient.paymentMethods[0];
+        setPaymentMethodId(defaultMethod._id);
+        if (defaultMethod.type === 'mpesa') {
+          setPayoutCurrency('KES');
+        } else if (defaultMethod.type === 'bank') {
+          setPayoutCurrency(defaultMethod.details?.bankCurrency || 'KES');
+        }
+      }
+    } else if (!selectedClient || !selectedClient.paymentMethods || selectedClient.paymentMethods.length === 0) {
+      if (paymentMethodId) setPaymentMethodId('');
+    }
+  }, [selectedClient, paymentMethodId]);
+
   const handleExecute = (e) => {
     e.preventDefault();
     if (selectedNames.length === 0) {
@@ -157,6 +184,8 @@ export default function ProcessPayouts() {
   const totalProfitUSD = feeAmountUSD + spreadProfitUSD;
 
   const selectedPaymentMethod = selectedClient?.paymentMethods?.find(pm => pm._id === paymentMethodId);
+  const hasPaymentMethods = (selectedClient?.paymentMethods?.length || 0) > 0;
+  const selectedAdmin = admins.find(a => a._id === selectedAdminId);
 
 
   return (
@@ -191,8 +220,8 @@ export default function ProcessPayouts() {
         
         {/* Left Column: Selection & Inventory */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-            <h2 className="text-lg font-medium text-gray-900 mb-4">1. Filter & Select Client</h2>
+          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 space-y-4">
+            <h2 className="text-lg font-medium text-gray-900">1. Filter & Select Client</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Filter by Admin (Added By)</label>
@@ -202,6 +231,7 @@ export default function ProcessPayouts() {
                     setSelectedAdminId(e.target.value);
                     setSelectedClientId('');
                     setSelectedNames([]);
+                    setShowClientsTable(false);
                   }}
                   className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                 >
@@ -225,6 +255,76 @@ export default function ProcessPayouts() {
                 </select>
               </div>
             </div>
+
+            {/* Clients Table — shown when a specific admin is selected */}
+            {selectedAdminId !== 'all' && clients.length > 0 && (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowClientsTable(prev => !prev)}
+                  className="inline-flex items-center space-x-1.5 text-xs font-semibold text-blue-700 hover:text-blue-900 transition-colors"
+                >
+                  <UserGroupIcon className="w-4 h-4" />
+                  <span>{showClientsTable ? 'Hide' : 'Show'} clients under {selectedAdmin?.firstName} {selectedAdmin?.lastName} ({clients.length})</span>
+                  <ChevronDownIcon className={`w-3.5 h-3.5 transition-transform ${showClientsTable ? 'rotate-180' : ''}`} />
+                </button>
+
+                {showClientsTable && (
+                  <div className="mt-3 border border-gray-200 rounded-xl overflow-hidden">
+                    <table className="min-w-full divide-y divide-gray-200 text-sm">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-4 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Client</th>
+                          <th className="px-4 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Email</th>
+                          <th className="px-4 py-2.5 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Payment Methods</th>
+                          <th className="px-4 py-2.5 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Fee %</th>
+                          <th className="px-4 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-100">
+                        {clients.map(c => (
+                          <tr
+                            key={c._id}
+                            className={`hover:bg-blue-50/50 transition-colors cursor-pointer ${
+                              selectedClientId === c._id ? 'bg-blue-50 border-l-2 border-blue-500' : ''
+                            }`}
+                            onClick={() => handleClientChange(c._id)}
+                          >
+                            <td className="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">
+                              {c.profile?.firstName} {c.profile?.lastName}
+                            </td>
+                            <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{c.email}</td>
+                            <td className="px-4 py-3 text-center">
+                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
+                                (c.paymentMethods?.length || 0) === 0
+                                  ? 'bg-red-50 text-red-600 border border-red-200'
+                                  : 'bg-green-50 text-green-700 border border-green-200'
+                              }`}>
+                                {c.paymentMethods?.length || 0}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-center text-gray-700 font-medium">{c.feePercentage || 0}%</td>
+                            <td className="px-4 py-3">
+                              <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); handleClientChange(c._id); }}
+                                className={`text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors ${
+                                  selectedClientId === c._id
+                                    ? 'bg-blue-600 text-white'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-blue-100 hover:text-blue-700'
+                                }`}
+                              >
+                                {selectedClientId === c._id ? 'Selected' : 'Select'}
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {selectedClientId && (
@@ -345,7 +445,39 @@ export default function ProcessPayouts() {
                 {/* Execution Options */}
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Destination Account</label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-sm font-medium text-gray-700">Destination Account</label>
+                      {selectedClientId && (
+                        <button
+                          type="button"
+                          onClick={() => setShowPaymentMethodsModal(true)}
+                          className="inline-flex items-center space-x-1 text-xs font-semibold text-blue-600 hover:text-blue-800 transition-colors"
+                          title="Manage or add payment methods for this client"
+                        >
+                          <PlusCircleIcon className="w-4 h-4" />
+                          <span>{hasPaymentMethods ? 'Manage / Add' : 'Add Method'}</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {!hasPaymentMethods && (
+                      <div className="mb-2.5 p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between gap-3">
+                        <div className="flex items-center space-x-2 min-w-0">
+                          <CreditCardIcon className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                          <p className="text-xs text-amber-800 truncate">
+                            Client has no payment methods.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowPaymentMethodsModal(true)}
+                          className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors whitespace-nowrap shrink-0"
+                        >
+                          Add Now
+                        </button>
+                      </div>
+                    )}
+
                     <select
                       value={paymentMethodId}
                       onChange={(e) => handlePaymentMethodChange(e.target.value)}
@@ -355,7 +487,7 @@ export default function ProcessPayouts() {
                       <option value="">-- Select Saved Destination --</option>
                       {selectedClient?.paymentMethods?.map(pm => (
                         <option key={pm._id} value={pm._id}>
-                          {pm.type === 'bank' ? pm.details?.bankName : pm.type.toUpperCase()} - {pm.details?.accountNumber || pm.details?.phone || pm.details?.walletAddress || 'Account'} 
+                          {pm.type === 'bank' ? pm.details?.bankName : pm.type.toUpperCase()} - {pm.details?.accountNumber || pm.details?.phone || pm.details?.walletAddress || 'Account'}
                           {pm.isDefault ? ' ⭐ PREFERRED' : ''}
                         </option>
                       ))}
@@ -448,6 +580,24 @@ export default function ProcessPayouts() {
         </div>
 
       </div>
+
+      {/* Payment Methods Modal */}
+      {showPaymentMethodsModal && selectedClientId && (
+        <AdminClientPaymentMethods
+          isModal={true}
+          isOpen={showPaymentMethodsModal}
+          onClose={() => setShowPaymentMethodsModal(false)}
+          clientId={selectedClientId}
+          clientName={selectedClient?.profile?.firstName
+            ? `${selectedClient.profile.firstName} ${selectedClient.profile.lastName || ''}`.trim()
+            : selectedClient?.email
+          }
+          methods={selectedClient?.paymentMethods || []}
+          onRefetch={() => {
+            queryClient.invalidateQueries(['payout-clients', selectedAdminId]);
+          }}
+        />
+      )}
     </div>
   );
 }

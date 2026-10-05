@@ -6,6 +6,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import {
   MagnifyingGlassIcon,
   DocumentTextIcon,
+  InboxArrowDownIcon,
   ClockIcon,
   CreditCardIcon,
   UserIcon,
@@ -17,6 +18,7 @@ import {
 const navigation = [
   { name: "Dashboard", href: "/client", icon: MagnifyingGlassIcon },
   { name: "Payout Names", href: "/client/payout-names", icon: DocumentTextIcon },
+  { name: "Request Names", href: "/client/request-payout-names", icon: InboxArrowDownIcon },
   { name: "Daily Report", href: "/client/daily-report", icon: CalendarDaysIcon },
   { name: "Transactions", href: "/client/transactions", icon: CreditCardIcon },
   { name: "Payment Methods", href: "/client/payment-methods", icon: CreditCardIcon },

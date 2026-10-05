@@ -542,11 +542,16 @@ export default function ClientPayoutNamesTab({
                     {batch.names.map((pn) => {
                       const isSelected = selectedIds.has(pn._id);
                       const isClaimed = pn.status === "claimed";
+                      const hasMulti = pn.hasMultiplePayments || pn.paymentReceivedCount > 1;
                       return (
                         <tr
                           key={pn._id}
-                          className={`hover:bg-gray-50/70 transition-colors ${
-                            isSelected ? "bg-blue-50/40" : ""
+                          className={`transition-colors ${
+                            isSelected
+                              ? "bg-blue-50/40"
+                              : hasMulti
+                              ? "bg-amber-50/40 hover:bg-amber-100/50 border-l-4 border-amber-400"
+                              : "hover:bg-gray-50/70"
                           }`}
                         >
                           <td className="px-4 py-4 whitespace-nowrap">
@@ -559,7 +564,17 @@ export default function ClientPayoutNamesTab({
                           </td>
 
                           <td className="px-5 py-4 whitespace-nowrap">
-                            <div className="text-sm font-bold text-gray-900">{pn.name}</div>
+                            <div className="flex items-center space-x-2">
+                              <div className="text-sm font-bold text-gray-900">{pn.name}</div>
+                              {hasMulti && (
+                                <span
+                                  className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shadow-xs"
+                                  title={`Received ${pn.paymentReceivedCount} payments`}
+                                >
+                                  ⚡ {pn.paymentReceivedCount}x Payments
+                                </span>
+                              )}
+                            </div>
                             <div className="mt-0.5 flex flex-wrap items-center gap-1">
                               {pn.isBacklog ? (
                                 pn.paymentStatus === 'not_received' ? (

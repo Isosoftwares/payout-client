@@ -80,7 +80,7 @@ function MethodDetails({ method }) {
 
 function DeleteConfirmModal({ method, onConfirm, onCancel, isDeleting }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
       <div className="bg-white rounded-2xl shadow-xl border border-gray-200 w-full max-w-sm p-5 space-y-4">
         <div className="flex items-center space-x-3">
           <span className="w-9 h-9 rounded-xl bg-red-50 border border-red-100 flex items-center justify-center text-red-500 flex-shrink-0">
@@ -130,8 +130,31 @@ function PaymentMethodForm({ form, onChange, onDetailChange, onSubmit, onCancel,
   const { type, details, isDefault } = form;
   const networks = CRYPTO_NETWORKS[details.currency] || [];
 
+  const validateForm = () => {
+    if (type === 'mpesa') {
+      if (!details.name?.trim()) { toast.warning('Registered name is required'); return false; }
+      if (!details.phone?.trim()) { toast.warning('Phone number is required'); return false; }
+    }
+    if (type === 'bank') {
+      if (!details.bankName?.trim()) { toast.warning('Bank name is required'); return false; }
+      if (!details.accountName?.trim()) { toast.warning('Account name is required'); return false; }
+      if (!details.accountNumber?.trim()) { toast.warning('Account number is required'); return false; }
+      if (!details.bankCurrency) { toast.warning('Currency is required'); return false; }
+    }
+    if (type === 'crypto') {
+      if (!details.currency) { toast.warning('Cryptocurrency is required'); return false; }
+      if (!details.network) { toast.warning('Network is required'); return false; }
+      if (!details.address?.trim()) { toast.warning('Wallet address is required'); return false; }
+    }
+    return true;
+  };
+
+  const handleSaveClick = () => {
+    if (validateForm()) onSubmit();
+  };
+
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-xs font-semibold text-gray-700 mb-1">Method Type</label>
@@ -142,7 +165,7 @@ function PaymentMethodForm({ form, onChange, onDetailChange, onSubmit, onCancel,
           >
             <option value="bank">Bank Transfer</option>
             <option value="mpesa">M-Pesa</option>
-            {/* <option value="crypto">Cryptocurrency</option> */}
+            <option value="crypto">Cryptocurrency</option>
           </select>
         </div>
         <div className="flex items-end pb-1">
@@ -163,7 +186,7 @@ function PaymentMethodForm({ form, onChange, onDetailChange, onSubmit, onCancel,
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">Registered Name</label>
             <input
-              type="text" name="name" required
+              type="text" name="name"
               value={details.name || ''}
               onChange={onDetailChange}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -173,7 +196,7 @@ function PaymentMethodForm({ form, onChange, onDetailChange, onSubmit, onCancel,
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">Phone Number</label>
             <input
-              type="text" name="phone" required
+              type="text" name="phone"
               value={details.phone || ''}
               onChange={onDetailChange}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -188,7 +211,7 @@ function PaymentMethodForm({ form, onChange, onDetailChange, onSubmit, onCancel,
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">Bank Name</label>
             <input
-              type="text" name="bankName" required
+              type="text" name="bankName"
               value={details.bankName || ''}
               onChange={onDetailChange}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -198,7 +221,7 @@ function PaymentMethodForm({ form, onChange, onDetailChange, onSubmit, onCancel,
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">Account Name</label>
             <input
-              type="text" name="accountName" required
+              type="text" name="accountName"
               value={details.accountName || ''}
               onChange={onDetailChange}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -208,7 +231,7 @@ function PaymentMethodForm({ form, onChange, onDetailChange, onSubmit, onCancel,
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">Account Number</label>
             <input
-              type="text" name="accountNumber" required
+              type="text" name="accountNumber"
               value={details.accountNumber || ''}
               onChange={onDetailChange}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -218,7 +241,7 @@ function PaymentMethodForm({ form, onChange, onDetailChange, onSubmit, onCancel,
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">Currency</label>
             <select
-              name="bankCurrency" required
+              name="bankCurrency"
               value={details.bankCurrency || ''}
               onChange={onDetailChange}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -247,7 +270,7 @@ function PaymentMethodForm({ form, onChange, onDetailChange, onSubmit, onCancel,
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">Cryptocurrency</label>
             <select
-              name="currency" required
+              name="currency"
               value={details.currency || ''}
               onChange={(e) => {
                 onDetailChange(e);
@@ -262,7 +285,7 @@ function PaymentMethodForm({ form, onChange, onDetailChange, onSubmit, onCancel,
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">Network</label>
             <select
-              name="network" required
+              name="network"
               value={details.network || ''}
               onChange={onDetailChange}
               disabled={!details.currency}
@@ -275,7 +298,7 @@ function PaymentMethodForm({ form, onChange, onDetailChange, onSubmit, onCancel,
           <div className="sm:col-span-2">
             <label className="block text-xs font-semibold text-gray-700 mb-1">Wallet Address</label>
             <input
-              type="text" name="address" required
+              type="text" name="address"
               value={details.address || ''}
               onChange={onDetailChange}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono"
@@ -295,7 +318,8 @@ function PaymentMethodForm({ form, onChange, onDetailChange, onSubmit, onCancel,
           Cancel
         </button>
         <button
-          type="submit"
+          type="button"
+          onClick={handleSaveClick}
           disabled={isSubmitting}
           className="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors inline-flex items-center space-x-1.5 disabled:opacity-50"
         >
@@ -303,17 +327,27 @@ function PaymentMethodForm({ form, onChange, onDetailChange, onSubmit, onCancel,
           <span>{isSubmitting ? 'Saving...' : isEdit ? 'Update Method' : 'Add Method'}</span>
         </button>
       </div>
-    </form>
+    </div>
   );
 }
 
-export default function AdminClientPaymentMethods({ clientId, clientName, methods = [], onRefetch }) {
+export default function AdminClientPaymentMethods({
+  clientId,
+  clientName,
+  methods = [],
+  onRefetch,
+  isModal = false,
+  isOpen = true,
+  onClose,
+}) {
   const axios = useAxiosPrivate();
   const queryClient = useQueryClient();
   const [formMode, setFormMode] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [deleteTarget, setDeleteTarget] = useState(null);
+
+  if (isModal && !isOpen) return null;
 
   const invalidate = () => {
     queryClient.invalidateQueries(['client', clientId]);
@@ -371,8 +405,7 @@ export default function AdminClientPaymentMethods({ clientId, clientName, method
     setForm((prev) => ({ ...prev, details: { ...prev.details, [name]: value } }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleSubmit = () => {
     const payload = { type: form.type, details: form.details, isDefault: form.isDefault };
     if (formMode === 'edit') editMutation.mutate(payload);
     else addMutation.mutate(payload);
@@ -380,49 +413,54 @@ export default function AdminClientPaymentMethods({ clientId, clientName, method
 
   const isSubmitting = addMutation.isPending || editMutation.isPending;
 
-  return (
-    <>
-      {deleteTarget && (
-        <DeleteConfirmModal
-          method={deleteTarget}
-          onConfirm={() => deleteMutation.mutate(deleteTarget._id)}
-          onCancel={() => setDeleteTarget(null)}
-          isDeleting={deleteMutation.isPending}
-        />
-      )}
-
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center">
-              <CreditCardIcon className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-gray-900">Payout Methods</h3>
-              <p className="text-xs text-gray-500">
-                {methods.length} method{methods.length !== 1 ? 's' : ''} for {clientName || 'this client'}
-              </p>
-            </div>
+  const cardContent = (
+    <div className={`bg-white ${isModal ? 'w-full max-w-xl max-h-[88vh] rounded-2xl shadow-2xl border border-gray-100 flex flex-col overflow-hidden my-auto' : 'rounded-2xl border border-gray-100 shadow-sm overflow-hidden'}`}>
+      {/* Header */}
+      <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3 bg-white flex-shrink-0">
+        <div className="flex items-center space-x-3 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center flex-shrink-0">
+            <CreditCardIcon className="w-4 h-4" />
           </div>
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-gray-900 truncate">Payout Methods</h3>
+            <p className="text-xs text-gray-500 truncate">
+              {methods.length} saved method{methods.length !== 1 ? 's' : ''} for <span className="font-medium text-gray-700">{clientName || 'this client'}</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center space-x-2 flex-shrink-0">
           {formMode !== 'add' && (
             <button
               type="button"
               onClick={openAdd}
-              className="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm shadow-blue-500/20 transition-all"
+              className="inline-flex items-center space-x-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm shadow-blue-500/20 transition-all whitespace-nowrap"
             >
               <PlusIcon className="w-3.5 h-3.5" />
               <span>Add Method</span>
             </button>
           )}
+          {isModal && onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+              title="Close modal"
+            >
+              <XMarkIcon className="w-5 h-5" />
+            </button>
+          )}
         </div>
+      </div>
 
+      {/* Main Body */}
+      <div className={isModal ? 'overflow-y-auto flex-1' : ''}>
         {/* Add Form */}
         {formMode === 'add' && (
           <div className="px-5 py-4 bg-blue-50/40 border-b border-blue-100">
             <div className="flex items-center justify-between mb-4">
               <h4 className="text-xs font-bold uppercase tracking-wider text-blue-700">New Payment Method</h4>
-              <button type="button" onClick={closeForm} className="text-gray-400 hover:text-gray-600">
+              <button type="button" onClick={closeForm} className="text-gray-400 hover:text-gray-600 p-1 rounded-md hover:bg-blue-100/50">
                 <XMarkIcon className="w-4 h-4" />
               </button>
             </div>
@@ -438,9 +476,9 @@ export default function AdminClientPaymentMethods({ clientId, clientName, method
           </div>
         )}
 
-        {/* List */}
+        {/* List or Empty State */}
         {methods.length === 0 && formMode !== 'add' ? (
-          <div className="px-5 py-10 text-center space-y-2">
+          <div className="px-5 py-8 sm:py-10 text-center space-y-2">
             <div className="w-12 h-12 bg-gray-50 rounded-2xl flex items-center justify-center mx-auto mb-3 text-gray-400">
               <CreditCardIcon className="w-6 h-6" />
             </div>
@@ -465,7 +503,7 @@ export default function AdminClientPaymentMethods({ clientId, clientName, method
                   <div className="px-5 py-4 bg-amber-50/40 border-l-4 border-amber-400">
                     <div className="flex items-center justify-between mb-4">
                       <h4 className="text-xs font-bold uppercase tracking-wider text-amber-700">Editing Method</h4>
-                      <button type="button" onClick={closeForm} className="text-gray-400 hover:text-gray-600">
+                      <button type="button" onClick={closeForm} className="text-gray-400 hover:text-gray-600 p-1 rounded-md hover:bg-amber-100/50">
                         <XMarkIcon className="w-4 h-4" />
                       </button>
                     </div>
@@ -480,7 +518,7 @@ export default function AdminClientPaymentMethods({ clientId, clientName, method
                     />
                   </div>
                 ) : (
-                  <div className="px-5 py-3.5 flex items-start justify-between gap-4 hover:bg-gray-50/60 transition-colors">
+                  <div className="px-4 sm:px-5 py-3.5 flex items-start justify-between gap-3 hover:bg-gray-50/60 transition-colors">
                     <div className="flex items-start space-x-3 flex-1 min-w-0">
                       <div className="mt-0.5 flex-shrink-0">{getMethodIcon(method.type)}</div>
                       <div className="flex-1 min-w-0">
@@ -541,6 +579,48 @@ export default function AdminClientPaymentMethods({ clientId, clientName, method
           </div>
         )}
       </div>
+
+      {/* Modal Footer */}
+      {isModal && (
+        <div className="px-5 py-3 border-t border-gray-100 bg-gray-50/80 flex items-center justify-between flex-shrink-0">
+          <p className="text-xs text-gray-500">
+            {methods.length} {methods.length === 1 ? 'method saved' : 'methods saved'}
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-xs font-semibold text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
+          >
+            Done
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <>
+      {deleteTarget && (
+        <DeleteConfirmModal
+          method={deleteTarget}
+          onConfirm={() => deleteMutation.mutate(deleteTarget._id)}
+          onCancel={() => setDeleteTarget(null)}
+          isDeleting={deleteMutation.isPending}
+        />
+      )}
+
+      {isModal ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-md overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && onClose) onClose();
+          }}
+        >
+          {cardContent}
+        </div>
+      ) : (
+        cardContent
+      )}
     </>
   );
 }

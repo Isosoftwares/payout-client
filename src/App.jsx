@@ -27,6 +27,7 @@ import Messages from "./admin-dashboard/support/Messages";
 // Client Pages
 import ClientDashboard from "./website/dashboard/ClientDashboard";
 import PayoutNames from "./website/payouts/PayoutNames";
+import RequestPayoutNames from "./website/payouts/RequestPayoutNames";
 import PayoutRequests from "./website/payouts/PayoutRequests";
 import Transactions from "./website/transactions/Transactions";
 import PaymentMethodsPage from "./website/dashboard/PaymentMethodsPage";
@@ -103,6 +104,7 @@ function App() {
                   <Route path="/client" element={<Layout />}>
                     <Route index element={<ClientDashboard />} />
                     <Route path="payout-names" element={<PayoutNames />} />
+                    <Route path="request-payout-names" element={<RequestPayoutNames />} />
                     <Route path="daily-report" element={<ClientDailyReport />} />
                     <Route path="transactions" element={<Transactions />} />
                     <Route path="payment-methods" element={<PaymentMethodsPage />} />

@@ -12,6 +12,8 @@ import {
   CheckCircleIcon,
   ClockIcon,
   FunnelIcon,
+  MagnifyingGlassIcon,
+  XMarkIcon,
 } from '@heroicons/react/24/outline';
 
 export default function DailyReportView({ isAdmin = false }) {
@@ -30,6 +32,7 @@ export default function DailyReportView({ isAdmin = false }) {
   const [dateType, setDateType] = useState('received'); // 'received' or 'maturity'
   const [selectedClient, setSelectedClient] = useState('all');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(100); // min 100, max 1000
   const [isDownloading, setIsDownloading] = useState(false);
@@ -48,11 +51,12 @@ export default function DailyReportView({ isAdmin = false }) {
     isLoading,
     isFetching,
   } = useQuery({
-    queryKey: ['daily-report', selectedDate, dateType, selectedClient, paymentStatusFilter, page, limit],
+    queryKey: ['daily-report', selectedDate, dateType, selectedClient, paymentStatusFilter, searchTerm, page, limit],
     queryFn: () => {
       const clientParam = isAdmin && selectedClient !== 'all' ? `&clientId=${selectedClient}` : '';
       const statusParam = paymentStatusFilter !== 'all' ? `&paymentStatus=${paymentStatusFilter}` : '';
-      return axios.get(`/reports/daily?date=${selectedDate}&dateType=${dateType}${clientParam}${statusParam}&page=${page}&limit=${limit}`);
+      const searchParam = searchTerm.trim() ? `&search=${encodeURIComponent(searchTerm.trim())}` : '';
+      return axios.get(`/reports/daily?date=${selectedDate}&dateType=${dateType}${clientParam}${statusParam}${searchParam}&page=${page}&limit=${limit}`);
     },
     keepPreviousData: true,
     onError: (err) => {
@@ -83,8 +87,9 @@ export default function DailyReportView({ isAdmin = false }) {
       setIsDownloading(true);
       const clientParam = isAdmin && selectedClient !== 'all' ? `&clientId=${selectedClient}` : '';
       const statusParam = paymentStatusFilter !== 'all' ? `&paymentStatus=${paymentStatusFilter}` : '';
+      const searchParam = searchTerm.trim() ? `&search=${encodeURIComponent(searchTerm.trim())}` : '';
       const res = await axios.get(
-        `/reports/daily?date=${selectedDate}&dateType=${dateType}${clientParam}${statusParam}&all=true`
+        `/reports/daily?date=${selectedDate}&dateType=${dateType}${clientParam}${statusParam}${searchParam}&all=true`
       );
 
       const allRecords = res?.data?.data?.records || [];
@@ -316,6 +321,34 @@ export default function DailyReportView({ isAdmin = false }) {
               </div>
             )}
 
+            {/* Search by Name / Account */}
+            <div className="relative min-w-[200px] max-w-xs">
+              <input
+                type="text"
+                placeholder="Search by name, account..."
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full pl-8 pr-7 py-1.5 text-xs md:text-sm border border-gray-300 rounded-lg bg-white shadow-sm focus:ring-primary focus:border-primary text-gray-800 placeholder-gray-400"
+              />
+              <MagnifyingGlassIcon className="h-4 w-4 text-gray-400 absolute left-2.5 top-2.5 pointer-events-none" />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setPage(1);
+                  }}
+                  className="absolute right-2 top-2 text-gray-400 hover:text-gray-600"
+                  title="Clear search"
+                >
+                  <XMarkIcon className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+
             {/* Payment Status Dropdown */}
             <div className="flex items-center space-x-2">
               <span className="text-xs font-medium text-gray-500">Payment Status:</span>
@@ -493,15 +526,33 @@ export default function DailyReportView({ isAdmin = false }) {
               ) : (
                 records.map((item, idx) => {
                   const rowNumber = (page - 1) * limit + idx + 1;
+                  const hasMulti = item.hasMultiplePayments || item.paymentReceivedCount > 1;
                   return (
-                    <tr key={item._id} className="hover:bg-gray-50 transition-colors">
+                    <tr
+                      key={item._id}
+                      className={`transition-colors ${
+                        hasMulti
+                          ? 'bg-amber-50/40 hover:bg-amber-100/50 border-l-4 border-amber-400'
+                          : 'hover:bg-gray-50'
+                      }`}
+                    >
                       <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-400 font-mono">
                         {rowNumber}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="font-semibold text-gray-900 text-sm">
-                          {item.name}
-                        </span>
+                        <div className="flex items-center space-x-2">
+                          <span className="font-semibold text-gray-900 text-sm">
+                            {item.name}
+                          </span>
+                          {hasMulti && (
+                            <span
+                              className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shadow-xs"
+                              title={`Received ${item.paymentReceivedCount} payments`}
+                            >
+                              ⚡ {item.paymentReceivedCount}x Payments
+                            </span>
+                          )}
+                        </div>
                       </td>
                       {isAdmin && (
                         <td className="px-6 py-4 whitespace-nowrap text-xs">
