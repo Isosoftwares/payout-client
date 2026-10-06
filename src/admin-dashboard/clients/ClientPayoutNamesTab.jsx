@@ -14,6 +14,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { toast } from "react-toastify";
 import PayoutNameLogsModal from "../../components/PayoutNameLogsModal";
+import AddSinglePaymentModal from "../payouts/AddSinglePaymentModal";
 
 export default function ClientPayoutNamesTab({
   clientName,
@@ -31,7 +32,15 @@ export default function ClientPayoutNamesTab({
   const [backlogFilter, setBacklogFilter] = useState("all");
   const [claimBatchFilter, setClaimBatchFilter] = useState("all");
   const [selectedIds, setSelectedIds] = useState(new Set());
-  const [selectedPayoutNameForLogs, setSelectedPayoutNameForLogs] = useState(null);
+  const [selectedPayoutNameForLogs, setSelectedPayoutNameForLogs] =
+    useState(null);
+  const [isAddPaymentModalOpen, setIsAddPaymentModalOpen] = useState(false);
+  const [paymentTargetPayoutName, setPaymentTargetPayoutName] = useState(null);
+
+  const handleOpenAddPayment = (pn) => {
+    setPaymentTargetPayoutName(pn);
+    setIsAddPaymentModalOpen(true);
+  };
 
   // Filtered names based on search and filters
   const filteredNames = useMemo(() => {
@@ -47,11 +56,16 @@ export default function ClientPayoutNamesTab({
 
       // Status filter
       if (statusFilter !== "all") {
-        if (statusFilter === "claimed" && name.status !== "claimed") return false;
-        if (statusFilter === "allocated" && name.status !== "allocated") return false;
-        if (statusFilter === "paid" && name.paymentStatus !== "paid") return false;
-        if (statusFilter === "matured" && name.paymentStatus !== "matured") return false;
-        if (statusFilter === "received" && name.paymentStatus !== "received") return false;
+        if (statusFilter === "claimed" && name.status !== "claimed")
+          return false;
+        if (statusFilter === "allocated" && name.status !== "allocated")
+          return false;
+        if (statusFilter === "paid" && name.paymentStatus !== "paid")
+          return false;
+        if (statusFilter === "matured" && name.paymentStatus !== "matured")
+          return false;
+        if (statusFilter === "received" && name.paymentStatus !== "received")
+          return false;
       }
 
       // Subaccount filter
@@ -59,7 +73,8 @@ export default function ClientPayoutNamesTab({
         if (subaccountFilter === "self") {
           if (name.claimedForSubaccount) return false;
         } else {
-          const subId = name.claimedForSubaccount?._id || name.claimedForSubaccount;
+          const subId =
+            name.claimedForSubaccount?._id || name.claimedForSubaccount;
           if (subId !== subaccountFilter) return false;
         }
       }
@@ -67,8 +82,16 @@ export default function ClientPayoutNamesTab({
       // Backlog filter
       if (backlogFilter === "regular" && name.isBacklog) return false;
       if (backlogFilter === "backlog" && !name.isBacklog) return false;
-      if (backlogFilter === "backlog_hidden" && (!name.isBacklog || name.paymentStatus !== "not_received")) return false;
-      if (backlogFilter === "backlog_visible" && (!name.isBacklog || name.paymentStatus === "not_received")) return false;
+      if (
+        backlogFilter === "backlog_hidden" &&
+        (!name.isBacklog || name.paymentStatus !== "not_received")
+      )
+        return false;
+      if (
+        backlogFilter === "backlog_visible" &&
+        (!name.isBacklog || name.paymentStatus === "not_received")
+      )
+        return false;
 
       return true;
     });
@@ -108,7 +131,8 @@ export default function ClientPayoutNamesTab({
 
       if (pn.claimedAt) {
         batchDate = new Date(pn.claimedAt);
-        batchKey = pn.claimBatchId || `time_${batchDate.toISOString().substring(0, 16)}`;
+        batchKey =
+          pn.claimBatchId || `time_${batchDate.toISOString().substring(0, 16)}`;
         batchTitle = batchDate.toLocaleString(undefined, {
           year: "numeric",
           month: "short",
@@ -148,7 +172,11 @@ export default function ClientPayoutNamesTab({
   }, [batches, claimBatchFilter]);
 
   // CSV Export logic
-  const handleDownloadCSV = (onlySelected = false, customNames = null, customSuffix = "") => {
+  const handleDownloadCSV = (
+    onlySelected = false,
+    customNames = null,
+    customSuffix = "",
+  ) => {
     let namesToExport = customNames || filteredNames;
     if (!customNames && (onlySelected || selectedIds.size > 0)) {
       namesToExport = filteredNames.filter((n) => selectedIds.has(n._id));
@@ -178,15 +206,15 @@ export default function ClientPayoutNamesTab({
     ];
 
     const formatTextCell = (val) => {
-      if (val === null || val === undefined) return '';
+      if (val === null || val === undefined) return "";
       const str = String(val).trim();
-      if (!str) return '';
+      if (!str) return "";
       return `="` + str.replace(/"/g, '""') + `"`;
     };
 
     const escapeCSV = (val) => {
-      const str = String(val ?? '');
-      return str.includes(',') || str.includes('"') || str.includes('\n')
+      const str = String(val ?? "");
+      return str.includes(",") || str.includes('"') || str.includes("\n")
         ? `"${str.replace(/"/g, '""')}"`
         : str;
     };
@@ -196,11 +224,15 @@ export default function ClientPayoutNamesTab({
         ? pn.claimedForSubaccount.username
         : "Main Account (Self)";
       const matDate = pn.maturityDate
-        ? new Date(pn.maturityDate).toLocaleDateString('en-CA', { timeZone: 'UTC' })
+        ? new Date(pn.maturityDate).toLocaleDateString("en-CA", {
+            timeZone: "UTC",
+          })
         : "N/A";
       const backlogStatus = pn.isBacklog
-        ? (pn.paymentStatus === 'not_received' ? 'Backlog (Hidden)' : 'Backlog (Visible)')
-        : 'Regular';
+        ? pn.paymentStatus === "not_received"
+          ? "Backlog (Hidden)"
+          : "Backlog (Visible)"
+        : "Regular";
       const claimDate = pn.claimedAt
         ? new Date(pn.claimedAt).toLocaleString()
         : "Unknown / Legacy";
@@ -220,10 +252,14 @@ export default function ClientPayoutNamesTab({
 
     const csvContent = [headers.join(","), ...rows].join("\n");
 
-    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob(["\uFEFF" + csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    const safeName = (clientName || "client").toLowerCase().replace(/[^a-z0-9]/g, "_");
+    const safeName = (clientName || "client")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "_");
     const fileSuffix = customSuffix ? `_${customSuffix}` : "";
     link.setAttribute("href", url);
     link.setAttribute("download", `${safeName}_payout_names${fileSuffix}.csv`);
@@ -252,9 +288,12 @@ export default function ClientPayoutNamesTab({
               <BanknotesIcon className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-gray-900">Client Payout Names</h3>
+              <h3 className="text-lg font-bold text-gray-900">
+                Client Payout Names
+              </h3>
               <p className="text-xs text-gray-500">
-                Direct claim, create specific names, filter, and export for {clientName || "this client"}
+                Direct claim, create specific names, filter, and export for{" "}
+                {clientName || "this client"}
               </p>
             </div>
           </div>
@@ -294,8 +333,8 @@ export default function ClientPayoutNamesTab({
               {selectedIds.size > 0
                 ? `Download Selected (${selectedIds.size})`
                 : claimBatchFilter !== "all"
-                ? `Download Batch (${displayedBatches[0]?.names.length || 0})`
-                : `Download All (${filteredNames.length})`}
+                  ? `Download Batch (${displayedBatches[0]?.names.length || 0})`
+                  : `Download All (${filteredNames.length})`}
             </span>
           </button>
         </div>
@@ -384,7 +423,10 @@ export default function ClientPayoutNamesTab({
         </div>
 
         {/* Active Filters Summary / Reset */}
-        {(searchTerm || statusFilter !== "all" || subaccountFilter !== "all" || backlogFilter !== "all") && (
+        {(searchTerm ||
+          statusFilter !== "all" ||
+          subaccountFilter !== "all" ||
+          backlogFilter !== "all") && (
           <div className="flex items-center justify-between text-xs pt-2 border-t border-gray-100">
             <span className="text-gray-500">
               Showing <strong>{filteredNames.length}</strong> of{" "}
@@ -445,9 +487,13 @@ export default function ClientPayoutNamesTab({
             <div className="w-14 h-14 bg-gray-50 rounded-2xl flex items-center justify-center mx-auto mb-4 text-gray-400">
               <BanknotesIcon className="w-7 h-7" />
             </div>
-            <h4 className="text-base font-bold text-gray-900 mb-1">No Payout Names Found</h4>
+            <h4 className="text-base font-bold text-gray-900 mb-1">
+              No Payout Names Found
+            </h4>
             <p className="text-xs text-gray-500 max-w-sm mx-auto mb-5">
-              {searchTerm || statusFilter !== "all" || subaccountFilter !== "all"
+              {searchTerm ||
+              statusFilter !== "all" ||
+              subaccountFilter !== "all"
                 ? "No payout names match your current search and filter criteria."
                 : "This client currently has no payout names in their inventory."}
             </p>
@@ -519,10 +565,12 @@ export default function ClientPayoutNamesTab({
                               <CalendarDaysIcon className="w-3.5 h-3.5" />
                             </span>
                             <span className="text-xs font-bold text-gray-900 tracking-tight">
-                              {batch.isUnknown ? "🔒 " : "📅 "}Batch: {batch.title}
+                              {batch.isUnknown ? "🔒 " : "📅 "}Batch:{" "}
+                              {batch.title}
                             </span>
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-800 border border-blue-200">
-                              {batch.names.length} {batch.names.length === 1 ? "name" : "names"}
+                              {batch.names.length}{" "}
+                              {batch.names.length === 1 ? "name" : "names"}
                             </span>
                           </div>
                           <button
@@ -542,7 +590,8 @@ export default function ClientPayoutNamesTab({
                     {batch.names.map((pn) => {
                       const isSelected = selectedIds.has(pn._id);
                       const isClaimed = pn.status === "claimed";
-                      const hasMulti = pn.hasMultiplePayments || pn.paymentReceivedCount > 1;
+                      const hasMulti =
+                        pn.hasMultiplePayments || pn.paymentReceivedCount > 1;
                       return (
                         <tr
                           key={pn._id}
@@ -550,8 +599,8 @@ export default function ClientPayoutNamesTab({
                             isSelected
                               ? "bg-blue-50/40"
                               : hasMulti
-                              ? "bg-amber-50/40 hover:bg-amber-100/50 border-l-4 border-amber-400"
-                              : "hover:bg-gray-50/70"
+                                ? "bg-amber-50/40 hover:bg-amber-100/50 border-l-4 border-amber-400"
+                                : "hover:bg-gray-50/70"
                           }`}
                         >
                           <td className="px-4 py-4 whitespace-nowrap">
@@ -565,7 +614,9 @@ export default function ClientPayoutNamesTab({
 
                           <td className="px-5 py-4 whitespace-nowrap">
                             <div className="flex items-center space-x-2">
-                              <div className="text-sm font-bold text-gray-900">{pn.name}</div>
+                              <div className="text-sm font-bold text-gray-900">
+                                {pn.name}
+                              </div>
                               {hasMulti && (
                                 <span
                                   className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shadow-xs"
@@ -577,7 +628,7 @@ export default function ClientPayoutNamesTab({
                             </div>
                             <div className="mt-0.5 flex flex-wrap items-center gap-1">
                               {pn.isBacklog ? (
-                                pn.paymentStatus === 'not_received' ? (
+                                pn.paymentStatus === "not_received" ? (
                                   <span className="inline-flex items-center text-[10px] font-semibold text-purple-800 bg-purple-100 px-2 py-0.5 rounded-full border border-purple-200">
                                     🔒 Backlog (Hidden from Client)
                                   </span>
@@ -610,7 +661,9 @@ export default function ClientPayoutNamesTab({
                           <td className="px-5 py-4 whitespace-nowrap">
                             {pn.claimedForSubaccount ? (
                               <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-100">
-                                Subaccount: {pn.claimedForSubaccount.username || pn.claimedForSubaccount}
+                                Subaccount:{" "}
+                                {pn.claimedForSubaccount.username ||
+                                  pn.claimedForSubaccount}
                               </span>
                             ) : (
                               <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700">
@@ -622,16 +675,21 @@ export default function ClientPayoutNamesTab({
                           <td className="px-5 py-4 whitespace-nowrap text-xs text-gray-600">
                             {pn.claimedAt ? (
                               <span className="font-medium text-gray-800">
-                                {new Date(pn.claimedAt).toLocaleString(undefined, {
-                                  month: "short",
-                                  day: "numeric",
-                                  year: "numeric",
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}
+                                {new Date(pn.claimedAt).toLocaleString(
+                                  undefined,
+                                  {
+                                    month: "short",
+                                    day: "numeric",
+                                    year: "numeric",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  },
+                                )}
                               </span>
                             ) : (
-                              <span className="text-gray-400 italic text-[11px]">Unknown / Legacy</span>
+                              <span className="text-gray-400 italic text-[11px]">
+                                Unknown / Legacy
+                              </span>
                             )}
                           </td>
 
@@ -645,8 +703,8 @@ export default function ClientPayoutNamesTab({
                                 pn.paymentStatus === "paid"
                                   ? "bg-green-100 text-green-800"
                                   : pn.paymentStatus === "matured"
-                                  ? "bg-amber-100 text-amber-800"
-                                  : "bg-gray-100 text-gray-700"
+                                    ? "bg-amber-100 text-amber-800"
+                                    : "bg-gray-100 text-gray-700"
                               }`}
                             >
                               {pn.paymentStatus || "not_received"}
@@ -654,23 +712,53 @@ export default function ClientPayoutNamesTab({
                           </td>
 
                           <td className="px-5 py-4 whitespace-nowrap text-sm">
-                            {pn.paymentStatus === 'received' && pn.maturityDate ? (
+                            {pn.paymentStatus === "received" &&
+                            pn.maturityDate ? (
                               <div className="flex flex-col">
                                 <span className="font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200 text-xs w-max">
-                                  {new Date(pn.maturityDate).toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' })}
+                                  {new Date(pn.maturityDate).toLocaleDateString(
+                                    "en-US",
+                                    {
+                                      timeZone: "UTC",
+                                      year: "numeric",
+                                      month: "short",
+                                      day: "numeric",
+                                    },
+                                  )}
                                 </span>
-                                <span className="text-[10px] text-blue-600 font-medium mt-0.5">Maturing</span>
+                                <span className="text-[10px] text-blue-600 font-medium mt-0.5">
+                                  Maturing
+                                </span>
                               </div>
-                            ) : pn.paymentStatus === 'matured' && pn.maturityDate ? (
+                            ) : pn.paymentStatus === "matured" &&
+                              pn.maturityDate ? (
                               <div className="flex flex-col">
                                 <span className="font-semibold text-green-700 bg-green-50 px-2.5 py-0.5 rounded-full border border-green-200 text-xs w-max">
-                                  {new Date(pn.maturityDate).toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' })}
+                                  {new Date(pn.maturityDate).toLocaleDateString(
+                                    "en-US",
+                                    {
+                                      timeZone: "UTC",
+                                      year: "numeric",
+                                      month: "short",
+                                      day: "numeric",
+                                    },
+                                  )}
                                 </span>
-                                <span className="text-[10px] text-green-600 font-medium mt-0.5">Matured</span>
+                                <span className="text-[10px] text-green-600 font-medium mt-0.5">
+                                  Matured
+                                </span>
                               </div>
                             ) : pn.maturityDate ? (
                               <span className="text-xs text-gray-600">
-                                {new Date(pn.maturityDate).toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' })}
+                                {new Date(pn.maturityDate).toLocaleDateString(
+                                  "en-US",
+                                  {
+                                    timeZone: "UTC",
+                                    year: "numeric",
+                                    month: "short",
+                                    day: "numeric",
+                                  },
+                                )}
                               </span>
                             ) : (
                               <span className="text-gray-400 text-xs">—</span>
@@ -678,15 +766,26 @@ export default function ClientPayoutNamesTab({
                           </td>
 
                           <td className="px-5 py-4 whitespace-nowrap text-right text-sm">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedPayoutNameForLogs(pn)}
-                              className="inline-flex items-center space-x-1.5 px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors border border-blue-200 shadow-xs"
-                              title="View Activity Logs & Narration"
-                            >
-                              <DocumentTextIcon className="w-3.5 h-3.5" />
-                              <span>Logs</span>
-                            </button>
+                            <div className="flex items-center justify-end space-x-2">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenAddPayment(pn)}
+                                className="inline-flex items-center space-x-1.5 px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors border border-blue-200 shadow-xs cursor-pointer"
+                                title="Add Single Payment"
+                              >
+                                <BanknotesIcon className="w-3.5 h-3.5" />
+                                <span>Add Payment</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedPayoutNameForLogs(pn)}
+                                className="inline-flex items-center space-x-1.5 px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors border border-blue-200 shadow-xs cursor-pointer"
+                                title="View Activity Logs & Narration"
+                              >
+                                <DocumentTextIcon className="w-3.5 h-3.5" />
+                                <span>Logs</span>
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -704,6 +803,15 @@ export default function ClientPayoutNamesTab({
         onClose={() => setSelectedPayoutNameForLogs(null)}
         payoutNameId={selectedPayoutNameForLogs?._id}
         payoutNameTitle={selectedPayoutNameForLogs?.name}
+      />
+
+      <AddSinglePaymentModal
+        isOpen={isAddPaymentModalOpen}
+        onClose={() => {
+          setIsAddPaymentModalOpen(false);
+          setPaymentTargetPayoutName(null);
+        }}
+        preselectedPayoutName={paymentTargetPayoutName}
       />
     </div>
   );

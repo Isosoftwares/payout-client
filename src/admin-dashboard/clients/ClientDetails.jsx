@@ -48,7 +48,6 @@ function ClientDetails() {
   const axios = useAxiosPrivate();
   const { auth } = useAuth();
 
-
   // Modal states
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -57,59 +56,66 @@ function ClientDetails() {
   const [showUnassignModal, setShowUnassignModal] = useState(false);
   const [showDirectClaimModal, setShowDirectClaimModal] = useState(false);
   const [showCreateSpecificModal, setShowCreateSpecificModal] = useState(false);
-  const [showCreateSubaccountModal, setShowCreateSubaccountModal] = useState(false);
+  const [showCreateSubaccountModal, setShowCreateSubaccountModal] =
+    useState(false);
   const [showUploadBacklogModal, setShowUploadBacklogModal] = useState(false);
   const [activeTab, setActiveTab] = useState("payout-names");
   const [assignCount, setAssignCount] = useState(1);
   const [unassignCount, setUnassignCount] = useState(1);
   const queryClient = useQueryClient();
 
-  const { mutate: resetPassword, isPending: isResettingPassword } = useMutation({
-    mutationFn: () => axios.post(`/users/${_id}/reset-password`),
-    onSuccess: (res) => {
-      toast.success(res?.data?.message || 'Password successfully reset to 123456');
-      setShowResetPasswordModal(false);
+  const { mutate: resetPassword, isPending: isResettingPassword } = useMutation(
+    {
+      mutationFn: () => axios.post(`/users/${_id}/reset-password`),
+      onSuccess: (res) => {
+        toast.success(
+          res?.data?.message || "Password successfully reset to 123456",
+        );
+        setShowResetPasswordModal(false);
+      },
+      onError: (err) => {
+        toast.error(err?.response?.data?.message || "Failed to reset password");
+      },
     },
-    onError: (err) => {
-      toast.error(err?.response?.data?.message || 'Failed to reset password');
-    },
-  });
+  );
 
   const { mutate: toggleSuspend, isPending: isSuspending } = useMutation({
     mutationFn: () => axios.post(`/users/${_id}/toggle-suspend`),
     onSuccess: (res) => {
-      toast.success(res?.data?.message || 'Account status updated');
+      toast.success(res?.data?.message || "Account status updated");
       queryClient.invalidateQueries(["client", _id]);
       queryClient.invalidateQueries(["clients"]);
     },
     onError: (err) => {
-      toast.error(err?.response?.data?.message || 'Failed to update account status');
+      toast.error(
+        err?.response?.data?.message || "Failed to update account status",
+      );
     },
   });
 
   const { mutate: assignNames, isPending: isAssigning } = useMutation({
-    mutationFn: (data) => axios.post('/payout-names/assign', data),
+    mutationFn: (data) => axios.post("/payout-names/assign", data),
     onSuccess: () => {
-      toast.success('Names successfully assigned to client');
+      toast.success("Names successfully assigned to client");
       queryClient.invalidateQueries(["payout-names", _id]);
       setShowAssignModal(false);
       setAssignCount(1);
     },
     onError: (err) => {
-      toast.error(err?.response?.data?.message || 'Failed to assign names');
+      toast.error(err?.response?.data?.message || "Failed to assign names");
     },
   });
 
   const { mutate: unassignNames, isPending: isUnassigning } = useMutation({
-    mutationFn: (data) => axios.post('/payout-names/unassign', data),
+    mutationFn: (data) => axios.post("/payout-names/unassign", data),
     onSuccess: () => {
-      toast.success('Names successfully unallocated from client');
+      toast.success("Names successfully unallocated from client");
       queryClient.invalidateQueries(["payout-names", _id]);
       setShowUnassignModal(false);
       setUnassignCount(1);
     },
     onError: (err) => {
-      toast.error(err?.response?.data?.message || 'Failed to unallocate names');
+      toast.error(err?.response?.data?.message || "Failed to unallocate names");
     },
   });
 
@@ -125,10 +131,14 @@ function ClientDetails() {
 
   const getMethodIcon = (methodType) => {
     switch (methodType) {
-      case 'mpesa': return <DevicePhoneMobileIcon className="h-6 w-6 text-green-500" />;
-      case 'bank': return <BanknotesIcon className="h-6 w-6 text-blue-500" />;
-      case 'crypto': return <CurrencyDollarIcon className="h-6 w-6 text-purple-500" />;
-      default: return <CreditCardIcon className="h-6 w-6 text-gray-500" />;
+      case "mpesa":
+        return <DevicePhoneMobileIcon className="h-6 w-6 text-green-500" />;
+      case "bank":
+        return <BanknotesIcon className="h-6 w-6 text-blue-500" />;
+      case "crypto":
+        return <CurrencyDollarIcon className="h-6 w-6 text-purple-500" />;
+      default:
+        return <CreditCardIcon className="h-6 w-6 text-gray-500" />;
     }
   };
 
@@ -182,26 +192,37 @@ function ClientDetails() {
 
   const virtualAccounts =
     accountsData?.data?.data?.data?.filter(
-      (acc) => acc?.client?._id === _id || acc?.client === _id
+      (acc) => acc?.client?._id === _id || acc?.client === _id,
     ) || [];
 
-  const clientTransactions = txData?.data?.data?.data?.filter(
-    (tx) => tx?.client === _id || tx?.client?._id === _id
-  ) || [];
+  const clientTransactions =
+    txData?.data?.data?.data?.filter(
+      (tx) => tx?.client === _id || tx?.client?._id === _id,
+    ) || [];
 
   const totalReceived = client?.totalReceivedUSD || 0;
   const totalMatured = client?.totalMaturedUSD || 0;
   const totalPaid = client?.totalPaidGrossUSD || client?.totalPaidUSD || 0;
   const totalFees = client?.totalFeesUSD || 0;
-  const totalNetPaid = client?.totalNetPaidUSD !== undefined ? client.totalNetPaidUSD : (totalPaid - totalFees);
-  const totalUnpaid = client?.totalUnpaidUSD !== undefined ? client.totalUnpaidUSD : (totalReceived + totalMatured);
-  const allTimeGross = client?.allTimeGrossUSD || (totalUnpaid + totalPaid);
+  const totalNetPaid =
+    client?.totalNetPaidUSD !== undefined
+      ? client.totalNetPaidUSD
+      : totalPaid - totalFees;
+  const totalUnpaid =
+    client?.totalUnpaidUSD !== undefined
+      ? client.totalUnpaidUSD
+      : totalReceived + totalMatured;
+  const allTimeGross = client?.allTimeGrossUSD || totalUnpaid + totalPaid;
   const multiPaymentCount = client?.multiPaymentNamesCount || 0;
   const namesWithBalanceCount = client?.namesWithBalanceCount || 0;
 
   const clientPayoutNames = payoutNamesData?.data?.data || [];
-  const allocatedUnclaimedCount = clientPayoutNames.filter(pn => pn.status === 'allocated').length;
-  const claimedCount = clientPayoutNames.filter(pn => pn.status === 'claimed').length;
+  const allocatedUnclaimedCount = clientPayoutNames.filter(
+    (pn) => pn.status === "allocated",
+  ).length;
+  const claimedCount = clientPayoutNames.filter(
+    (pn) => pn.status === "claimed",
+  ).length;
   const totalAssigned = clientPayoutNames.length;
 
   if (isLoading) {
@@ -344,9 +365,13 @@ function ClientDetails() {
                         USD Buy/Sell Price
                       </div>
                       <div className="text-gray-900">
-                        <span className="text-green-600 font-medium">Buy: Ksh {client?.usdBuyPrice || 0}</span>
+                        <span className="text-green-600 font-medium">
+                          Buy: Ksh {client?.usdBuyPrice || 0}
+                        </span>
                         <span className="mx-2 text-gray-300">|</span>
-                        <span className="text-blue-600 font-medium">Sell: Ksh {client?.usdSellPrice || 0}</span>
+                        <span className="text-blue-600 font-medium">
+                          Sell: Ksh {client?.usdSellPrice || 0}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -361,9 +386,9 @@ function ClientDetails() {
                       </div>
                       <div className="text-gray-900">
                         {client?.createdBy
-                          ? (client.createdBy.profile?.firstName
-                              ? `${client.createdBy.profile.firstName} ${client.createdBy.profile.lastName || ''}`
-                              : client.createdBy.email)
+                          ? client.createdBy.profile?.firstName
+                            ? `${client.createdBy.profile.firstName} ${client.createdBy.profile.lastName || ""}`
+                            : client.createdBy.email
                           : "System / Self-registered"}
                       </div>
                     </div>
@@ -383,7 +408,7 @@ function ClientDetails() {
                                 year: "numeric",
                                 month: "long",
                                 day: "numeric",
-                              }
+                              },
                             )
                           : "N/A"}
                       </div>
@@ -409,7 +434,9 @@ function ClientDetails() {
                             : "text-amber-600"
                         }`}
                       >
-                        {client?.isActive && !client?.isSuspended ? "Active" : "Suspended"}
+                        {client?.isActive && !client?.isSuspended
+                          ? "Active"
+                          : "Suspended"}
                       </div>
                     </div>
                   </div>
@@ -447,7 +474,11 @@ function ClientDetails() {
                   </div>
 
                   <div className="flex items-center space-x-3">
-                    <svg className="h-5 w-5 text-blue-500 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                    <svg
+                      className="h-5 w-5 text-blue-500 flex-shrink-0"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
                       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.19-.08-.05-.19-.02-.27 0-.12.03-1.99 1.27-5.62 3.72-.53.36-1.01.54-1.44.53-.47-.01-1.38-.27-2.06-.49-.83-.27-1.49-.42-1.43-.88.03-.24.37-.49 1.02-.75 3.98-1.73 6.64-2.87 7.97-3.44 3.79-1.63 4.58-1.91 5.09-1.92.11 0 .37.03.54.17.14.12.18.28.2.45-.01.07.01.21 0 .33z" />
                     </svg>
                     <div>
@@ -469,7 +500,9 @@ function ClientDetails() {
                             )}
                           </>
                         ) : (
-                          <span className="text-gray-400 font-normal text-sm">Not configured</span>
+                          <span className="text-gray-400 font-normal text-sm">
+                            Not configured
+                          </span>
                         )}
                       </div>
                     </div>
@@ -486,7 +519,8 @@ function ClientDetails() {
                     Client Financial Overview & Balances
                   </h3>
                   <p className="text-xs text-gray-500">
-                    All-time gross received, live unpaid balances breakdown, and historical disbursements.
+                    All-time gross received, live unpaid balances breakdown, and
+                    historical disbursements.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -509,27 +543,44 @@ function ClientDetails() {
                       All-Time Lifetime Gross Received
                     </div>
                     <div className="text-3xl md:text-4xl font-extrabold font-mono tracking-tight text-white mt-1">
-                      ${allTimeGross.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      $
+                      {allTimeGross.toLocaleString("en-US", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
                     </div>
                     <p className="text-xs text-blue-200/80 mt-1 max-w-xl">
-                      Total cumulative gross payments ever uploaded and credited to this client across all payout names and subaccounts.
+                      Total cumulative gross payments ever uploaded and credited
+                      to this client across all payout names and subaccounts.
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 sm:gap-3 bg-white/10 backdrop-blur-xs p-3 rounded-lg border border-white/15">
                     <div>
-                      <div className="text-[10px] text-blue-200 font-medium">Unpaid Remaining</div>
-                      <div className="text-sm font-bold font-mono text-white">${totalUnpaid.toFixed(2)}</div>
+                      <div className="text-[10px] text-blue-200 font-medium">
+                        Unpaid Remaining
+                      </div>
+                      <div className="text-sm font-bold font-mono text-white">
+                        ${totalUnpaid.toFixed(2)}
+                      </div>
                     </div>
                     <div className="h-6 w-px bg-white/20" />
                     <div>
-                      <div className="text-[10px] text-emerald-300 font-medium">Completed Paid</div>
-                      <div className="text-sm font-bold font-mono text-emerald-300">${totalPaid.toFixed(2)}</div>
+                      <div className="text-[10px] text-emerald-300 font-medium">
+                        Completed Paid
+                      </div>
+                      <div className="text-sm font-bold font-mono text-emerald-300">
+                        ${totalPaid.toFixed(2)}
+                      </div>
                     </div>
                     <div className="h-6 w-px bg-white/20" />
                     <div>
-                      <div className="text-[10px] text-red-300 font-medium">Platform Fees Cut</div>
-                      <div className="text-sm font-bold font-mono text-red-300">${totalFees.toFixed(2)}</div>
+                      <div className="text-[10px] text-red-300 font-medium">
+                        Platform Fees Cut
+                      </div>
+                      <div className="text-sm font-bold font-mono text-red-300">
+                        ${totalFees.toFixed(2)}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -540,7 +591,9 @@ function ClientDetails() {
                 {/* 1. Matured Balance (Ready for Payout) */}
                 <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 relative">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-emerald-900">Matured (Ready Payout)</span>
+                    <span className="text-xs font-semibold text-emerald-900">
+                      Matured (Ready Payout)
+                    </span>
                     <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
                       Ready Now
                     </span>
@@ -549,14 +602,17 @@ function ClientDetails() {
                     ${totalMatured.toFixed(2)}
                   </div>
                   <p className="text-[11px] text-emerald-800/80 mt-1">
-                    Funds past maturity date ready to be selected for batch payouts.
+                    Funds past maturity date ready to be selected for batch
+                    payouts.
                   </p>
                 </div>
 
                 {/* 2. Unmatured Balance (Holding Period) */}
                 <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/40 relative">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-blue-900">Unmatured (Holding)</span>
+                    <span className="text-xs font-semibold text-blue-900">
+                      Unmatured (Holding)
+                    </span>
                     <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">
                       Waiting Period
                     </span>
@@ -565,14 +621,17 @@ function ClientDetails() {
                     ${totalReceived.toFixed(2)}
                   </div>
                   <p className="text-[11px] text-blue-800/80 mt-1">
-                    Active balances received but still within the maturity wait duration.
+                    Active balances received but still within the maturity wait
+                    duration.
                   </p>
                 </div>
 
                 {/* 3. Total Unpaid Active Balance */}
                 <div className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/30">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-indigo-900">Total Unpaid Balance</span>
+                    <span className="text-xs font-semibold text-indigo-900">
+                      Total Unpaid Balance
+                    </span>
                     <span className="text-[10px] font-mono text-indigo-700 font-bold">
                       {namesWithBalanceCount} names
                     </span>
@@ -581,14 +640,17 @@ function ClientDetails() {
                     ${totalUnpaid.toFixed(2)}
                   </div>
                   <p className="text-[11px] text-indigo-800/80 mt-1">
-                    Combined active balance (Matured ${totalMatured.toFixed(2)} + Unmatured ${totalReceived.toFixed(2)}).
+                    Combined active balance (Matured ${totalMatured.toFixed(2)}{" "}
+                    + Unmatured ${totalReceived.toFixed(2)}).
                   </p>
                 </div>
 
                 {/* 4. Total Paid & Fees */}
                 <div className="p-4 rounded-xl border border-gray-200 bg-gray-50/60">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-gray-700">Total Paid Out</span>
+                    <span className="text-xs font-semibold text-gray-700">
+                      Total Paid Out
+                    </span>
                     <span className="text-[10px] font-mono text-gray-500 font-bold">
                       Net: ${totalNetPaid.toFixed(2)}
                     </span>
@@ -597,7 +659,11 @@ function ClientDetails() {
                     ${totalPaid.toFixed(2)}
                   </div>
                   <p className="text-[11px] text-gray-500 mt-1">
-                    Fees cut: <span className="text-red-600 font-semibold">${totalFees.toFixed(2)}</span> ({client?.feePercentage || 0}%).
+                    Fees cut:{" "}
+                    <span className="text-red-600 font-semibold">
+                      ${totalFees.toFixed(2)}
+                    </span>{" "}
+                    ({client?.feePercentage || 0}%).
                   </p>
                 </div>
               </div>
@@ -628,7 +694,6 @@ function ClientDetails() {
                   </span>
                 </div>
 
-
                 <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                   <span className="text-sm font-medium text-gray-600">
                     Status
@@ -640,26 +705,34 @@ function ClientDetails() {
                         : "bg-amber-100 text-amber-800"
                     }`}
                   >
-                    {client?.isActive && !client?.isSuspended ? "Active" : "Suspended"}
+                    {client?.isActive && !client?.isSuspended
+                      ? "Active"
+                      : "Suspended"}
                   </span>
                 </div>
               </div>
-              
+
               <h3 className="text-sm font-semibold text-gray-900 mt-6 mb-4">
                 Payout Names Inventory
               </h3>
               <div className="space-y-2">
                 <div className="flex items-center justify-between p-2 text-sm">
                   <span className="text-gray-600">Total Assigned</span>
-                  <span className="font-semibold text-gray-900">{totalAssigned}</span>
+                  <span className="font-semibold text-gray-900">
+                    {totalAssigned}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between p-2 text-sm">
                   <span className="text-gray-600">Allocated (Unclaimed)</span>
-                  <span className="font-semibold text-yellow-600">{allocatedUnclaimedCount}</span>
+                  <span className="font-semibold text-yellow-600">
+                    {allocatedUnclaimedCount}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between p-2 text-sm">
                   <span className="text-gray-600">Claimed & Active</span>
-                  <span className="font-semibold text-green-600">{claimedCount}</span>
+                  <span className="font-semibold text-green-600">
+                    {claimedCount}
+                  </span>
                 </div>
               </div>
             </div>
@@ -881,7 +954,7 @@ function ClientDetails() {
                 clientId={_id}
                 clientName={
                   client?.profile?.firstName
-                    ? `${client.profile.firstName} ${client.profile.lastName || ''}`.trim()
+                    ? `${client.profile.firstName} ${client.profile.lastName || ""}`.trim()
                     : client?.email
                 }
                 methods={client?.paymentMethods || []}
@@ -896,7 +969,7 @@ function ClientDetails() {
               clientId={_id}
               clientName={
                 client?.profile?.firstName
-                  ? `${client.profile.firstName} ${client.profile.lastName || ''}`.trim()
+                  ? `${client.profile.firstName} ${client.profile.lastName || ""}`.trim()
                   : client?.email
               }
             />
@@ -992,9 +1065,15 @@ function ClientDetails() {
               <p className="text-sm text-gray-600 mb-6">
                 Are you sure you want to reset the password for{" "}
                 <strong className="text-gray-900 font-semibold">
-                  {client?.profile?.firstName ? `${client.profile.firstName} ${client.profile.lastName || ''}` : client?.email}
+                  {client?.profile?.firstName
+                    ? `${client.profile.firstName} ${client.profile.lastName || ""}`
+                    : client?.email}
                 </strong>{" "}
-                to <span className="font-mono bg-gray-100 px-1.5 py-0.5 rounded text-indigo-700 font-bold">123456</span>?
+                to{" "}
+                <span className="font-mono bg-gray-100 px-1.5 py-0.5 rounded text-indigo-700 font-bold">
+                  123456
+                </span>
+                ?
               </p>
               <div className="flex justify-end space-x-3">
                 <button
@@ -1010,7 +1089,9 @@ function ClientDetails() {
                   disabled={isResettingPassword}
                   className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition-colors disabled:opacity-50"
                 >
-                  {isResettingPassword ? "Resetting..." : "Confirm Reset to 123456"}
+                  {isResettingPassword
+                    ? "Resetting..."
+                    : "Confirm Reset to 123456"}
                 </button>
               </div>
             </div>
@@ -1022,19 +1103,28 @@ function ClientDetails() {
       {showAssignModal && (
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center p-4 text-center sm:p-0">
-            <div className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" onClick={() => setShowAssignModal(false)}></div>
+            <div
+              className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"
+              onClick={() => setShowAssignModal(false)}
+            ></div>
             <div className="relative transform overflow-hidden rounded-lg bg-white text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg">
               <form onSubmit={handleAssignNames}>
                 <div className="bg-white px-4 pb-4 pt-5 sm:p-6 sm:pb-4">
                   <div className="sm:flex sm:items-start">
                     <div className="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-green-100 sm:mx-0 sm:h-10 sm:w-10">
-                      <PlusIcon className="h-6 w-6 text-green-600" aria-hidden="true" />
+                      <PlusIcon
+                        className="h-6 w-6 text-green-600"
+                        aria-hidden="true"
+                      />
                     </div>
                     <div className="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left w-full">
-                      <h3 className="text-base font-semibold leading-6 text-gray-900">Assign Payout Names</h3>
+                      <h3 className="text-base font-semibold leading-6 text-gray-900">
+                        Assign Payout Names
+                      </h3>
                       <div className="mt-2">
                         <p className="text-sm text-gray-500 mb-4">
-                          Directly allocate a specified number of payout names to this client without a request.
+                          Directly allocate a specified number of payout names
+                          to this client without a request.
                         </p>
                         <div>
                           <label className="block text-sm font-medium text-gray-700">
@@ -1044,7 +1134,9 @@ function ClientDetails() {
                             type="number"
                             min="1"
                             value={assignCount}
-                            onChange={(e) => setAssignCount(parseInt(e.target.value))}
+                            onChange={(e) =>
+                              setAssignCount(parseInt(e.target.value))
+                            }
                             className="mt-1 block w-full rounded-md border border-gray-300 py-2 px-3 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 sm:text-sm"
                             required
                           />
@@ -1059,7 +1151,7 @@ function ClientDetails() {
                     disabled={isAssigning}
                     className="inline-flex w-full justify-center rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-green-500 disabled:opacity-50 sm:ml-3 sm:w-auto"
                   >
-                    {isAssigning ? 'Assigning...' : 'Confirm Assignment'}
+                    {isAssigning ? "Assigning..." : "Confirm Assignment"}
                   </button>
                   <button
                     type="button"
@@ -1079,19 +1171,28 @@ function ClientDetails() {
       {showUnassignModal && (
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-screen items-center justify-center p-4 text-center sm:p-0">
-            <div className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" onClick={() => setShowUnassignModal(false)}></div>
+            <div
+              className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"
+              onClick={() => setShowUnassignModal(false)}
+            ></div>
             <div className="relative transform overflow-hidden rounded-lg bg-white text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg">
               <form onSubmit={handleUnassignNames}>
                 <div className="bg-white px-4 pb-4 pt-5 sm:p-6 sm:pb-4">
                   <div className="sm:flex sm:items-start">
                     <div className="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-yellow-100 sm:mx-0 sm:h-10 sm:w-10">
-                      <ArrowLeftIcon className="h-6 w-6 text-yellow-600" aria-hidden="true" />
+                      <ArrowLeftIcon
+                        className="h-6 w-6 text-yellow-600"
+                        aria-hidden="true"
+                      />
                     </div>
                     <div className="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left w-full">
-                      <h3 className="text-base font-semibold leading-6 text-gray-900">Unassign Payout Names</h3>
+                      <h3 className="text-base font-semibold leading-6 text-gray-900">
+                        Unassign Payout Names
+                      </h3>
                       <div className="mt-2">
                         <p className="text-sm text-gray-500 mb-4">
-                          Return a specific number of unused (un-claimed) payout names back to the general pool from this client.
+                          Return a specific number of unused (un-claimed) payout
+                          names back to the general pool from this client.
                         </p>
                         <div>
                           <label className="block text-sm font-medium text-gray-700">
@@ -1101,7 +1202,9 @@ function ClientDetails() {
                             type="number"
                             min="1"
                             value={unassignCount}
-                            onChange={(e) => setUnassignCount(parseInt(e.target.value))}
+                            onChange={(e) =>
+                              setUnassignCount(parseInt(e.target.value))
+                            }
                             className="mt-1 block w-full rounded-md border border-gray-300 py-2 px-3 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 sm:text-sm"
                             required
                           />
@@ -1116,7 +1219,7 @@ function ClientDetails() {
                     disabled={isUnassigning}
                     className="inline-flex w-full justify-center rounded-md bg-yellow-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-yellow-500 disabled:opacity-50 sm:ml-3 sm:w-auto"
                   >
-                    {isUnassigning ? 'Unassigning...' : 'Confirm Unassignment'}
+                    {isUnassigning ? "Unassigning..." : "Confirm Unassignment"}
                   </button>
                   <button
                     type="button"

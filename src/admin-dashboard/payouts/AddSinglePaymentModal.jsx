@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import useAxiosPrivate from '../../hooks/useAxiosPrivate';
-import { toast } from 'react-toastify';
+import React, { useState, useEffect, useMemo } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import useAxiosPrivate from "../../hooks/useAxiosPrivate";
+import { toast } from "react-toastify";
 import {
   XMarkIcon,
   BanknotesIcon,
@@ -13,33 +13,40 @@ import {
   ArrowPathIcon,
   ShieldCheckIcon,
   InformationCircleIcon,
-} from '@heroicons/react/24/outline';
+} from "@heroicons/react/24/outline";
 
-export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayoutName = null }) {
+export default function AddSinglePaymentModal({
+  isOpen,
+  onClose,
+  preselectedPayoutName = null,
+}) {
   const axios = useAxiosPrivate();
   const queryClient = useQueryClient();
 
-  const [selectedPayoutName, setSelectedPayoutName] = useState(preselectedPayoutName);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [amount, setAmount] = useState('');
+  const [selectedPayoutName, setSelectedPayoutName] = useState(
+    preselectedPayoutName,
+  );
+  const [searchTerm, setSearchTerm] = useState("");
+  const [amount, setAmount] = useState("");
   const [paymentDate, setPaymentDate] = useState(() => {
-    return new Date().toISOString().split('T')[0];
+    return new Date().toISOString().split("T")[0];
   });
-  const [customMaturityDate, setCustomMaturityDate] = useState('');
+  const [customMaturityDate, setCustomMaturityDate] = useState("");
   const [useCustomMaturity, setUseCustomMaturity] = useState(false);
-  const [selectedClientId, setSelectedClientId] = useState('');
-  const [narration, setNarration] = useState('');
+  const [selectedClientId, setSelectedClientId] = useState("");
+  const [narration, setNarration] = useState("");
 
   // Fetch maturity settings for live maturity preview
   const { data: maturitySettingsData } = useQuery({
-    queryKey: ['maturity-settings'],
-    queryFn: () => axios.get('/payments/maturity-settings'),
+    queryKey: ["maturity-settings"],
+    queryFn: () => axios.get("/payments/maturity-settings"),
     enabled: isOpen,
     staleTime: 5 * 60 * 1000,
   });
 
   const maturitySettingsMap = useMemo(() => {
-    const list = maturitySettingsData?.data?.data || maturitySettingsData?.data || [];
+    const list =
+      maturitySettingsData?.data?.data || maturitySettingsData?.data || [];
     const map = {};
     if (Array.isArray(list)) {
       list.forEach((s) => {
@@ -53,8 +60,8 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
 
   // Clients list in case payout name is unallocated ('available')
   const { data: clientsData } = useQuery({
-    queryKey: ['admin-clients-dropdown'],
-    queryFn: () => axios.get('/users?role=client&limit=1000'),
+    queryKey: ["admin-clients-dropdown"],
+    queryFn: () => axios.get("/users?role=client&limit=1000"),
     enabled: isOpen,
     staleTime: 2 * 60 * 1000,
   });
@@ -62,8 +69,11 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
 
   // Search payout names when no preselection or when searching
   const { data: searchResultsData, isLoading: isSearching } = useQuery({
-    queryKey: ['payout-names-search-for-payment', searchTerm],
-    queryFn: () => axios.get(`/payout-names?search=${encodeURIComponent(searchTerm)}&limit=25`),
+    queryKey: ["payout-names-search-for-payment", searchTerm],
+    queryFn: () =>
+      axios.get(
+        `/payout-names?search=${encodeURIComponent(searchTerm)}&limit=25`,
+      ),
     enabled: isOpen && !selectedPayoutName,
     staleTime: 30 * 1000,
   });
@@ -73,64 +83,74 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
   useEffect(() => {
     if (isOpen) {
       setSelectedPayoutName(preselectedPayoutName || null);
-      setSearchTerm('');
-      setAmount('');
-      setPaymentDate(new Date().toISOString().split('T')[0]);
-      setCustomMaturityDate('');
+      setSearchTerm("");
+      setAmount("");
+      setPaymentDate(new Date().toISOString().split("T")[0]);
+      setCustomMaturityDate("");
       setUseCustomMaturity(false);
-      setSelectedClientId('');
-      setNarration('');
+      setSelectedClientId("");
+      setNarration("");
     }
   }, [isOpen, preselectedPayoutName]);
 
   // Handle ESC key to close
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === "Escape" && isOpen) {
         onClose();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
   // Calculate default maturity date based on payment date and settings
   const autoMaturityDate = useMemo(() => {
-    if (!paymentDate) return '';
+    if (!paymentDate) return "";
     try {
-      const parts = paymentDate.split('-').map(Number);
+      const parts = paymentDate.split("-").map(Number);
       if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
-        const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0));
+        const d = new Date(
+          Date.UTC(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0),
+        );
         const dayOfWeek = d.getUTCDay();
-        const offset = maturitySettingsMap[dayOfWeek] !== undefined ? maturitySettingsMap[dayOfWeek] : 2;
+        const offset =
+          maturitySettingsMap[dayOfWeek] !== undefined
+            ? maturitySettingsMap[dayOfWeek]
+            : 2;
         d.setUTCDate(d.getUTCDate() + offset);
-        return d.toISOString().split('T')[0];
+        return d.toISOString().split("T")[0];
       }
     } catch {
       // fallback
     }
-    return '';
+    return "";
   }, [paymentDate, maturitySettingsMap]);
 
   // Final maturity date to show/submit
-  const displayMaturityDate = useCustomMaturity && customMaturityDate ? customMaturityDate : autoMaturityDate;
+  const displayMaturityDate =
+    useCustomMaturity && customMaturityDate
+      ? customMaturityDate
+      : autoMaturityDate;
 
   // Single payment mutation
   const { mutate: submitSinglePayment, isPending: isSubmitting } = useMutation({
-    mutationFn: (payload) => axios.post('/payments/single', payload),
+    mutationFn: (payload) => axios.post("/payments/single", payload),
     onSuccess: (res) => {
-      toast.success(res.data?.message || 'Payment added successfully!');
-      queryClient.invalidateQueries(['admin-payout-names']);
-      queryClient.invalidateQueries(['admin-clients']);
-      queryClient.invalidateQueries(['payout-names']);
-      queryClient.invalidateQueries(['reports-daily']);
-      queryClient.invalidateQueries(['admin-payments-history']);
-      queryClient.invalidateQueries(['upload-histories']);
+      toast.success(res.data?.message || "Payment added successfully!");
+      queryClient.invalidateQueries(["admin-payout-names"]);
+      queryClient.invalidateQueries(["admin-clients"]);
+      queryClient.invalidateQueries(["payout-names"]);
+      queryClient.invalidateQueries(["user"]);
+      queryClient.invalidateQueries(["client-payment-history"]);
+      queryClient.invalidateQueries(["reports-daily"]);
+      queryClient.invalidateQueries(["admin-payments-history"]);
+      queryClient.invalidateQueries(["upload-histories"]);
       onClose();
     },
     onError: (err) => {
-      console.error('Error adding single payment:', err);
-      toast.error(err?.response?.data?.message || 'Failed to add payment.');
+      console.error("Error adding single payment:", err);
+      toast.error(err?.response?.data?.message || "Failed to add payment.");
     },
   });
 
@@ -138,23 +158,25 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
     e.preventDefault();
 
     if (!selectedPayoutName) {
-      toast.warning('Please select a payout name.');
+      toast.warning("Please select a payout name.");
       return;
     }
 
-    const numAmount = parseFloat(String(amount).replace(/,/g, '').trim());
+    const numAmount = parseFloat(String(amount).replace(/,/g, "").trim());
     if (isNaN(numAmount) || numAmount <= 0) {
-      toast.warning('Please enter a valid payment amount greater than $0.');
+      toast.warning("Please enter a valid payment amount greater than $0.");
       return;
     }
 
     if (!paymentDate) {
-      toast.warning('Please select a payment received date.');
+      toast.warning("Please select a payment received date.");
       return;
     }
 
-    if (selectedPayoutName.status === 'available' && !selectedClientId) {
-      toast.warning('This payout name is currently available. Please assign a client to receive this payment.');
+    if (selectedPayoutName.status === "available" && !selectedClientId) {
+      toast.warning(
+        "This payout name is currently available. Please assign a client to receive this payment.",
+      );
       return;
     }
 
@@ -162,8 +184,14 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
       payoutNameId: selectedPayoutName._id,
       amount: numAmount,
       paymentDate: paymentDate,
-      maturityDate: useCustomMaturity && customMaturityDate ? customMaturityDate : autoMaturityDate,
-      clientId: selectedPayoutName.status === 'available' ? selectedClientId : undefined,
+      maturityDate:
+        useCustomMaturity && customMaturityDate
+          ? customMaturityDate
+          : autoMaturityDate,
+      clientId:
+        selectedPayoutName.status === "available"
+          ? selectedClientId
+          : undefined,
       narration: narration.trim() || undefined,
     };
 
@@ -171,16 +199,21 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
   };
 
   const getClientDisplay = (item) => {
-    if (!item) return 'N/A';
+    if (!item) return "N/A";
     if (item.allocatedTo) {
-      const email = item.allocatedTo.email || '';
+      const email = item.allocatedTo.email || "";
       const name =
         item.allocatedTo.profile?.companyName ||
-        [item.allocatedTo.profile?.firstName, item.allocatedTo.profile?.lastName].filter(Boolean).join(' ') ||
+        [
+          item.allocatedTo.profile?.firstName,
+          item.allocatedTo.profile?.lastName,
+        ]
+          .filter(Boolean)
+          .join(" ") ||
         email;
       const subLabel = item.claimedForSubaccount?.username
         ? ` (Broker: ${item.claimedForSubaccount.username})`
-        : '';
+        : "";
       return `${name} [${email}]${subLabel}`;
     }
     return null;
@@ -212,7 +245,8 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
                 </span>
               </div>
               <p className="text-xs text-gray-500 mt-0.5">
-                Credit a single payment directly to a payout name without uploading a CSV file.
+                Credit a single payment directly to a payout name without
+                uploading a CSV file.
               </p>
             </div>
           </div>
@@ -226,7 +260,10 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
         </div>
 
         {/* Modal Body */}
-        <form onSubmit={handleSubmit} className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1 bg-gray-50/50">
+        <form
+          onSubmit={handleSubmit}
+          className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1 bg-gray-50/50"
+        >
           {/* Payout Name Selection */}
           <div className="space-y-2">
             <label className="block text-xs font-bold uppercase tracking-wider text-gray-700">
@@ -244,11 +281,11 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
                       </span>
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase border ${
-                          selectedPayoutName.status === 'claimed'
-                            ? 'bg-blue-50 text-blue-700 border-blue-200'
-                            : selectedPayoutName.status === 'allocated'
-                            ? 'bg-amber-50 text-amber-700 border-amber-200'
-                            : 'bg-blue-50 text-blue-700 border-blue-200'
+                          selectedPayoutName.status === "claimed"
+                            ? "bg-blue-50 text-blue-700 border-blue-200"
+                            : selectedPayoutName.status === "allocated"
+                              ? "bg-amber-50 text-amber-700 border-amber-200"
+                              : "bg-blue-50 text-blue-700 border-blue-200"
                         }`}
                       >
                         {selectedPayoutName.status}
@@ -257,16 +294,20 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
 
                     <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-gray-500">
                       <span className="font-mono bg-gray-50 px-2 py-0.5 rounded border border-gray-200">
-                        Acct: <strong>{selectedPayoutName.accountNumber}</strong>
+                        Acct:{" "}
+                        <strong>{selectedPayoutName.accountNumber}</strong>
                       </span>
                       <span className="font-mono bg-gray-50 px-2 py-0.5 rounded border border-gray-200">
-                        Routing: <strong>{selectedPayoutName.routingNumber}</strong>
+                        Routing:{" "}
+                        <strong>{selectedPayoutName.routingNumber}</strong>
                       </span>
                     </div>
                   </div>
 
                   <div className="text-right">
-                    <div className="text-[10px] uppercase font-semibold text-gray-400">Current Balance</div>
+                    <div className="text-[10px] uppercase font-semibold text-gray-400">
+                      Current Balance
+                    </div>
                     <div className="text-sm font-mono font-bold text-gray-900 mt-0.5">
                       ${Number(selectedPayoutName.amount || 0).toFixed(2)}
                     </div>
@@ -274,27 +315,30 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
                 </div>
 
                 {/* Client attribution display */}
-                {selectedPayoutName.status === 'claimed' && (
+                {selectedPayoutName.status === "claimed" && (
                   <div className="flex items-center space-x-2 text-xs text-blue-700 bg-blue-50/80 p-2.5 rounded-xl border border-blue-100">
                     <UserIcon className="w-4 h-4 flex-shrink-0" />
                     <span>
-                      Claimed by:{' '}
+                      Claimed by:{" "}
                       <strong className="font-semibold">
-                        {getClientDisplay(selectedPayoutName) || 'Assigned Client'}
+                        {getClientDisplay(selectedPayoutName) ||
+                          "Assigned Client"}
                       </strong>
                     </span>
                   </div>
                 )}
 
-                {selectedPayoutName.status === 'allocated' && (
+                {selectedPayoutName.status === "allocated" && (
                   <div className="flex items-center space-x-2 text-xs text-amber-800 bg-amber-50/80 p-2.5 rounded-xl border border-amber-200">
                     <InformationCircleIcon className="w-4 h-4 flex-shrink-0" />
                     <span>
-                      Allocated to:{' '}
+                      Allocated to:{" "}
                       <strong className="font-semibold">
-                        {getClientDisplay(selectedPayoutName) || 'Assigned Client'}
-                      </strong>{' '}
-                      (Will automatically become <strong>Claimed</strong> upon adding payment)
+                        {getClientDisplay(selectedPayoutName) ||
+                          "Assigned Client"}
+                      </strong>{" "}
+                      (Will automatically become <strong>Claimed</strong> upon
+                      adding payment)
                     </span>
                   </div>
                 )}
@@ -305,7 +349,7 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
                     type="button"
                     onClick={() => {
                       setSelectedPayoutName(null);
-                      setSearchTerm('');
+                      setSearchTerm("");
                     }}
                     className="text-xs text-gray-500 hover:text-red-600 underline font-medium cursor-pointer"
                   >
@@ -339,7 +383,9 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
                     </div>
                   ) : searchResults.length === 0 ? (
                     <div className="py-6 text-center text-xs text-gray-400">
-                      {searchTerm ? 'No matching payout names found.' : 'Type to search for a payout name.'}
+                      {searchTerm
+                        ? "No matching payout names found."
+                        : "Type to search for a payout name."}
                     </div>
                   ) : (
                     searchResults.map((item) => (
@@ -362,11 +408,11 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
                         <div className="text-right">
                           <span
                             className={`text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase border ${
-                              item.status === 'claimed'
-                                ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                : item.status === 'allocated'
-                                ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                : 'bg-blue-50 text-blue-700 border-blue-200'
+                              item.status === "claimed"
+                                ? "bg-blue-50 text-blue-700 border-blue-200"
+                                : item.status === "allocated"
+                                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                                  : "bg-blue-50 text-blue-700 border-blue-200"
                             }`}
                           >
                             {item.status}
@@ -384,14 +430,15 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
           </div>
 
           {/* If the chosen name is available, prompt admin to pick which client receives it */}
-          {selectedPayoutName && selectedPayoutName.status === 'available' && (
+          {selectedPayoutName && selectedPayoutName.status === "available" && (
             <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-2">
               <div className="flex items-center space-x-2 text-xs font-bold text-amber-900">
                 <InformationCircleIcon className="w-4 h-4 text-amber-600" />
                 <span>Assign Client for this Payment</span>
               </div>
               <p className="text-xs text-amber-700">
-                This payout name is currently in the unallocated pool. Select the client who owns this incoming payment:
+                This payout name is currently in the unallocated pool. Select
+                the client who owns this incoming payment:
               </p>
               <select
                 value={selectedClientId}
@@ -405,8 +452,8 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
                     {c.profile?.companyName
                       ? `${c.profile.companyName} (${c.email})`
                       : c.profile?.firstName
-                      ? `${c.profile.firstName} ${c.profile.lastName || ''} (${c.email})`
-                      : c.email}
+                        ? `${c.profile.firstName} ${c.profile.lastName || ""} (${c.email})`
+                        : c.email}
                   </option>
                 ))}
               </select>
@@ -437,7 +484,13 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
               </div>
               {amount && !isNaN(Number(amount)) && Number(amount) > 0 && (
                 <div className="text-[11px] text-blue-600 font-medium">
-                  Applying: <strong>${Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                  Applying:{" "}
+                  <strong>
+                    $
+                    {Number(amount).toLocaleString("en-US", {
+                      minimumFractionDigits: 2,
+                    })}
+                  </strong>
                 </div>
               )}
             </div>
@@ -446,7 +499,9 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
             <div className="space-y-1.5">
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 flex items-center space-x-1">
                 <CalendarDaysIcon className="w-4 h-4 text-blue-600" />
-                <span>Payment Received Date <span className="text-red-500">*</span></span>
+                <span>
+                  Payment Received Date <span className="text-red-500">*</span>
+                </span>
               </label>
               <input
                 type="date"
@@ -479,7 +534,9 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
                   }}
                   className="rounded text-blue-600 focus:ring-blue-500 h-3.5 w-3.5"
                 />
-                <span className="text-[11px] font-medium">Custom Maturity Date</span>
+                <span className="text-[11px] font-medium">
+                  Custom Maturity Date
+                </span>
               </label>
             </div>
 
@@ -500,7 +557,7 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
               <div className="flex items-center justify-between text-xs px-3 py-2 bg-blue-50/60 rounded-xl border border-blue-100 text-blue-900">
                 <span className="font-medium">Calculated Maturity:</span>
                 <span className="font-mono font-bold text-blue-700">
-                  {displayMaturityDate || 'Select valid payment date'}
+                  {displayMaturityDate || "Select valid payment date"}
                 </span>
               </div>
             )}
@@ -509,7 +566,8 @@ export default function AddSinglePaymentModal({ isOpen, onClose, preselectedPayo
           {/* Optional Narration / Note */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold uppercase tracking-wider text-gray-700">
-              Reference / Operational Note <span className="text-gray-400 font-normal">(Optional)</span>
+              Reference / Operational Note{" "}
+              <span className="text-gray-400 font-normal">(Optional)</span>
             </label>
             <input
               type="text"
