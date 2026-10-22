@@ -11,10 +11,14 @@ import {
   CloudArrowUpIcon,
   DocumentTextIcon,
   CalendarDaysIcon,
+  PencilSquareIcon,
+  IdentificationIcon,
 } from "@heroicons/react/24/outline";
 import { toast } from "react-toastify";
 import PayoutNameLogsModal from "../../components/PayoutNameLogsModal";
 import AddSinglePaymentModal from "../payouts/AddSinglePaymentModal";
+import UpdateLastPaymentModal from "../payouts/UpdateLastPaymentModal";
+import EditProfileIdentifierModal from "../../components/EditProfileIdentifierModal";
 
 export default function ClientPayoutNamesTab({
   clientName,
@@ -36,10 +40,24 @@ export default function ClientPayoutNamesTab({
     useState(null);
   const [isAddPaymentModalOpen, setIsAddPaymentModalOpen] = useState(false);
   const [paymentTargetPayoutName, setPaymentTargetPayoutName] = useState(null);
+  const [isUpdatePaymentModalOpen, setIsUpdatePaymentModalOpen] = useState(false);
+  const [updatePaymentTargetPayoutName, setUpdatePaymentTargetPayoutName] = useState(null);
+  const [isProfileIdentifierModalOpen, setIsProfileIdentifierModalOpen] = useState(false);
+  const [profileIdentifierTargetPayoutName, setProfileIdentifierTargetPayoutName] = useState(null);
 
   const handleOpenAddPayment = (pn) => {
     setPaymentTargetPayoutName(pn);
     setIsAddPaymentModalOpen(true);
+  };
+
+  const handleOpenUpdatePayment = (pn) => {
+    setUpdatePaymentTargetPayoutName(pn);
+    setIsUpdatePaymentModalOpen(true);
+  };
+
+  const handleOpenEditIdentifier = (pn) => {
+    setProfileIdentifierTargetPayoutName(pn);
+    setIsProfileIdentifierModalOpen(true);
   };
 
   // Filtered names based on search and filters
@@ -51,7 +69,8 @@ export default function ClientPayoutNamesTab({
         const matchesName = name.name?.toLowerCase().includes(term);
         const matchesAccount = name.accountNumber?.toLowerCase().includes(term);
         const matchesRouting = name.routingNumber?.toLowerCase().includes(term);
-        if (!matchesName && !matchesAccount && !matchesRouting) return false;
+        const matchesProfileIdentifier = name.profileIdentifier?.toLowerCase().includes(term);
+        if (!matchesName && !matchesAccount && !matchesRouting && !matchesProfileIdentifier) return false;
       }
 
       // Status filter
@@ -352,7 +371,7 @@ export default function ClientPayoutNamesTab({
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search by name, account number, or routing..."
+              placeholder="Search by name, account, routing, profile identifier..."
               className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-gray-200 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 font-medium"
             />
           </div>
@@ -626,7 +645,24 @@ export default function ClientPayoutNamesTab({
                                 </span>
                               )}
                             </div>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-1">
+
+                            {/* Profile Identifier Chip */}
+                            <div className="mt-1 flex items-center space-x-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditIdentifier(pn)}
+                                className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-indigo-50/80 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800 transition-colors cursor-pointer"
+                                title="Click to view/edit profile identifier"
+                              >
+                                <IdentificationIcon className="w-3 h-3 text-indigo-500" />
+                                <span className="font-medium truncate max-w-[150px]">
+                                  {pn.profileIdentifier ? pn.profileIdentifier : "+ Add Identifier"}
+                                </span>
+                                <PencilSquareIcon className="w-2.5 h-2.5 ml-0.5 opacity-60" />
+                              </button>
+                            </div>
+
+                            <div className="mt-1 flex flex-wrap items-center gap-1">
                               {pn.isBacklog ? (
                                 pn.paymentStatus === "not_received" ? (
                                   <span className="inline-flex items-center text-[10px] font-semibold text-purple-800 bg-purple-100 px-2 py-0.5 rounded-full border border-purple-200">
@@ -776,6 +812,17 @@ export default function ClientPayoutNamesTab({
                                 <BanknotesIcon className="w-3.5 h-3.5" />
                                 <span>Add Payment</span>
                               </button>
+                              {pn.paymentStatus === "received" && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenUpdatePayment(pn)}
+                                  className="inline-flex items-center space-x-1.5 px-2.5 py-1 text-xs font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg transition-colors border border-amber-200 shadow-xs cursor-pointer"
+                                  title="Update Last Payment Window"
+                                >
+                                  <PencilSquareIcon className="w-3.5 h-3.5 text-amber-600" />
+                                  <span>Edit Payment</span>
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => setSelectedPayoutNameForLogs(pn)}
@@ -812,6 +859,24 @@ export default function ClientPayoutNamesTab({
           setPaymentTargetPayoutName(null);
         }}
         preselectedPayoutName={paymentTargetPayoutName}
+      />
+
+      <UpdateLastPaymentModal
+        isOpen={isUpdatePaymentModalOpen}
+        onClose={() => {
+          setIsUpdatePaymentModalOpen(false);
+          setUpdatePaymentTargetPayoutName(null);
+        }}
+        payoutName={updatePaymentTargetPayoutName}
+      />
+
+      <EditProfileIdentifierModal
+        isOpen={isProfileIdentifierModalOpen}
+        onClose={() => {
+          setIsProfileIdentifierModalOpen(false);
+          setProfileIdentifierTargetPayoutName(null);
+        }}
+        payoutName={profileIdentifierTargetPayoutName}
       />
     </div>
   );

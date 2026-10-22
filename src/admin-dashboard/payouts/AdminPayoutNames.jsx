@@ -9,9 +9,13 @@ import {
   DocumentTextIcon,
   BanknotesIcon,
   PlusCircleIcon,
+  PencilSquareIcon,
+  IdentificationIcon,
 } from '@heroicons/react/24/outline';
 import PayoutNameLogsModal from '../../components/PayoutNameLogsModal';
 import AddSinglePaymentModal from './AddSinglePaymentModal';
+import UpdateLastPaymentModal from './UpdateLastPaymentModal';
+import EditProfileIdentifierModal from '../../components/EditProfileIdentifierModal';
 
 export default function AdminPayoutNames() {
   const axios = useAxiosPrivate();
@@ -29,10 +33,24 @@ export default function AdminPayoutNames() {
   const [selectedPayoutNameForLogs, setSelectedPayoutNameForLogs] = useState(null);
   const [isAddPaymentModalOpen, setIsAddPaymentModalOpen] = useState(false);
   const [paymentTargetPayoutName, setPaymentTargetPayoutName] = useState(null);
+  const [isUpdatePaymentModalOpen, setIsUpdatePaymentModalOpen] = useState(false);
+  const [updatePaymentTargetPayoutName, setUpdatePaymentTargetPayoutName] = useState(null);
+  const [isProfileIdentifierModalOpen, setIsProfileIdentifierModalOpen] = useState(false);
+  const [profileIdentifierTargetPayoutName, setProfileIdentifierTargetPayoutName] = useState(null);
 
   const handleOpenAddPayment = (payoutName = null) => {
     setPaymentTargetPayoutName(payoutName);
     setIsAddPaymentModalOpen(true);
+  };
+
+  const handleOpenUpdatePayment = (payoutName) => {
+    setUpdatePaymentTargetPayoutName(payoutName);
+    setIsUpdatePaymentModalOpen(true);
+  };
+
+  const handleOpenEditIdentifier = (payoutName) => {
+    setProfileIdentifierTargetPayoutName(payoutName);
+    setIsProfileIdentifierModalOpen(true);
   };
 
   // Clients for optional pre-allocation dropdown
@@ -275,7 +293,7 @@ export default function AdminPayoutNames() {
           </div>
           <input
             type="text"
-            placeholder="Search by name or account..."
+            placeholder="Search by name, account, routing, profile identifier..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -354,6 +372,21 @@ export default function AdminPayoutNames() {
                                   ⚡ {item.paymentReceivedCount}x Payments
                                 </span>
                               )}
+                            </div>
+                            {/* Profile Identifier Chip */}
+                            <div className="mt-1 flex items-center space-x-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditIdentifier(item)}
+                                className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-colors cursor-pointer"
+                                title="Click to view/edit profile identifier"
+                              >
+                                <IdentificationIcon className="w-3 h-3 text-indigo-500" />
+                                <span className="font-medium truncate max-w-[130px]">
+                                  {item.profileIdentifier ? item.profileIdentifier : "+ Add Identifier"}
+                                </span>
+                                <PencilSquareIcon className="w-2.5 h-2.5 ml-0.5 opacity-60" />
+                              </button>
                             </div>
                           </td>
                         <td className="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
@@ -440,6 +473,16 @@ export default function AdminPayoutNames() {
                             >
                               <BanknotesIcon className="h-5 w-5" />
                             </button>
+                            {item.paymentStatus === 'received' && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenUpdatePayment(item)}
+                                className="p-1.5 text-amber-600 hover:text-amber-800 hover:bg-amber-50 rounded-lg transition-colors cursor-pointer"
+                                title="Update Last Payment Window"
+                              >
+                                <PencilSquareIcon className="h-5 w-5" />
+                              </button>
+                            )}
                             <button
                               onClick={() => setSelectedPayoutNameForLogs(item)}
                               className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
@@ -541,6 +584,24 @@ export default function AdminPayoutNames() {
           setPaymentTargetPayoutName(null);
         }}
         preselectedPayoutName={paymentTargetPayoutName}
+      />
+
+      <UpdateLastPaymentModal
+        isOpen={isUpdatePaymentModalOpen}
+        onClose={() => {
+          setIsUpdatePaymentModalOpen(false);
+          setUpdatePaymentTargetPayoutName(null);
+        }}
+        payoutName={updatePaymentTargetPayoutName}
+      />
+
+      <EditProfileIdentifierModal
+        isOpen={isProfileIdentifierModalOpen}
+        onClose={() => {
+          setIsProfileIdentifierModalOpen(false);
+          setProfileIdentifierTargetPayoutName(null);
+        }}
+        payoutName={profileIdentifierTargetPayoutName}
       />
     </div>
   );

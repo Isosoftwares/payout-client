@@ -10,8 +10,11 @@ import {
   ArrowDownTrayIcon,
   PlusIcon,
   ArrowPathIcon,
+  IdentificationIcon,
+  PencilSquareIcon,
 } from '@heroicons/react/24/outline';
 import PayoutNameLogsModal from '../../components/PayoutNameLogsModal';
+import EditProfileIdentifierModal from '../../components/EditProfileIdentifierModal';
 
 export default function PayoutNames() {
   const axios = useAxiosPrivate();
@@ -23,6 +26,13 @@ export default function PayoutNames() {
   const [claimBatchFilter, setClaimBatchFilter] = useState('');
   const [selectedNames, setSelectedNames] = useState(new Set());
   const [selectedPayoutNameForLogs, setSelectedPayoutNameForLogs] = useState(null);
+  const [isProfileIdentifierModalOpen, setIsProfileIdentifierModalOpen] = useState(false);
+  const [profileIdentifierTargetPayoutName, setProfileIdentifierTargetPayoutName] = useState(null);
+
+  const handleOpenEditIdentifier = (payoutName) => {
+    setProfileIdentifierTargetPayoutName(payoutName);
+    setIsProfileIdentifierModalOpen(true);
+  };
 
   // Claim modal state
   const [showClaimModal, setShowClaimModal] = useState(false);
@@ -296,10 +306,10 @@ export default function PayoutNames() {
 
             <input
               type="text"
-              placeholder="Search name or account..."
+              placeholder="Search by name, account, routing, profile identifier..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="px-3 py-1.5 border border-gray-300 rounded-lg text-xs shadow-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none w-44"
+              className="px-3 py-1.5 border border-gray-300 rounded-lg text-xs shadow-xs focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none w-64"
             />
 
             <button
@@ -441,6 +451,21 @@ export default function PayoutNames() {
                                   ⚡ {name.paymentReceivedCount}x Payments
                                 </span>
                               )}
+                            </div>
+                            {/* Profile Identifier Chip */}
+                            <div className="mt-1 flex items-center space-x-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditIdentifier(name)}
+                                className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-colors cursor-pointer"
+                                title="Click to view/edit profile identifier"
+                              >
+                                <IdentificationIcon className="w-3 h-3 text-indigo-500" />
+                                <span className="font-medium truncate max-w-[140px]">
+                                  {name.profileIdentifier ? name.profileIdentifier : "+ Add Identifier"}
+                                </span>
+                                <PencilSquareIcon className="w-2.5 h-2.5 ml-0.5 opacity-60" />
+                              </button>
                             </div>
                           </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 font-mono">
@@ -636,6 +661,15 @@ export default function PayoutNames() {
         onClose={() => setSelectedPayoutNameForLogs(null)}
         payoutNameId={selectedPayoutNameForLogs?._id}
         payoutNameTitle={selectedPayoutNameForLogs?.name}
+      />
+
+      <EditProfileIdentifierModal
+        isOpen={isProfileIdentifierModalOpen}
+        onClose={() => {
+          setIsProfileIdentifierModalOpen(false);
+          setProfileIdentifierTargetPayoutName(null);
+        }}
+        payoutName={profileIdentifierTargetPayoutName}
       />
     </div>
   );
