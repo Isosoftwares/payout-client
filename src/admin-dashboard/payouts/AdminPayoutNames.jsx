@@ -16,6 +16,7 @@ import PayoutNameLogsModal from '../../components/PayoutNameLogsModal';
 import AddSinglePaymentModal from './AddSinglePaymentModal';
 import UpdateLastPaymentModal from './UpdateLastPaymentModal';
 import EditProfileIdentifierModal from '../../components/EditProfileIdentifierModal';
+import EditPayoutNameModal from './EditPayoutNameModal';
 
 export default function AdminPayoutNames() {
   const axios = useAxiosPrivate();
@@ -37,10 +38,17 @@ export default function AdminPayoutNames() {
   const [updatePaymentTargetPayoutName, setUpdatePaymentTargetPayoutName] = useState(null);
   const [isProfileIdentifierModalOpen, setIsProfileIdentifierModalOpen] = useState(false);
   const [profileIdentifierTargetPayoutName, setProfileIdentifierTargetPayoutName] = useState(null);
+  const [isEditPayoutNameModalOpen, setIsEditPayoutNameModalOpen] = useState(false);
+  const [editingPayoutName, setEditingPayoutName] = useState(null);
 
   const handleOpenAddPayment = (payoutName = null) => {
     setPaymentTargetPayoutName(payoutName);
     setIsAddPaymentModalOpen(true);
+  };
+
+  const handleOpenEditPayoutName = (payoutName) => {
+    setEditingPayoutName(payoutName);
+    setIsEditPayoutNameModalOpen(true);
   };
 
   const handleOpenUpdatePayment = (payoutName) => {
@@ -467,6 +475,14 @@ export default function AdminPayoutNames() {
                           <div className="flex items-center justify-end space-x-2">
                             <button
                               type="button"
+                              onClick={() => handleOpenEditPayoutName(item)}
+                              className="p-1.5 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
+                              title="Edit Name, Account & Routing"
+                            >
+                              <PencilSquareIcon className="h-5 w-5" />
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => handleOpenAddPayment(item)}
                               className="p-1.5 text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
                               title="Add Single Payment"
@@ -602,6 +618,15 @@ export default function AdminPayoutNames() {
           setProfileIdentifierTargetPayoutName(null);
         }}
         payoutName={profileIdentifierTargetPayoutName}
+      />
+
+      <EditPayoutNameModal
+        isOpen={isEditPayoutNameModalOpen}
+        onClose={() => {
+          setIsEditPayoutNameModalOpen(false);
+          setEditingPayoutName(null);
+        }}
+        payoutName={editingPayoutName}
       />
     </div>
   );

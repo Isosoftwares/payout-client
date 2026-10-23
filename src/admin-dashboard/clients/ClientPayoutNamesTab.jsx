@@ -19,6 +19,7 @@ import PayoutNameLogsModal from "../../components/PayoutNameLogsModal";
 import AddSinglePaymentModal from "../payouts/AddSinglePaymentModal";
 import UpdateLastPaymentModal from "../payouts/UpdateLastPaymentModal";
 import EditProfileIdentifierModal from "../../components/EditProfileIdentifierModal";
+import EditPayoutNameModal from "../payouts/EditPayoutNameModal";
 
 export default function ClientPayoutNamesTab({
   clientName,
@@ -44,10 +45,17 @@ export default function ClientPayoutNamesTab({
   const [updatePaymentTargetPayoutName, setUpdatePaymentTargetPayoutName] = useState(null);
   const [isProfileIdentifierModalOpen, setIsProfileIdentifierModalOpen] = useState(false);
   const [profileIdentifierTargetPayoutName, setProfileIdentifierTargetPayoutName] = useState(null);
+  const [isEditPayoutNameModalOpen, setIsEditPayoutNameModalOpen] = useState(false);
+  const [editingPayoutName, setEditingPayoutName] = useState(null);
 
   const handleOpenAddPayment = (pn) => {
     setPaymentTargetPayoutName(pn);
     setIsAddPaymentModalOpen(true);
+  };
+
+  const handleOpenEditPayoutName = (pn) => {
+    setEditingPayoutName(pn);
+    setIsEditPayoutNameModalOpen(true);
   };
 
   const handleOpenUpdatePayment = (pn) => {
@@ -805,6 +813,15 @@ export default function ClientPayoutNamesTab({
                             <div className="flex items-center justify-end space-x-2">
                               <button
                                 type="button"
+                                onClick={() => handleOpenEditPayoutName(pn)}
+                                className="inline-flex items-center space-x-1.5 px-2.5 py-1 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors border border-indigo-200 shadow-xs cursor-pointer"
+                                title="Edit Name, Account & Routing"
+                              >
+                                <PencilSquareIcon className="w-3.5 h-3.5" />
+                                <span>Edit Name</span>
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => handleOpenAddPayment(pn)}
                                 className="inline-flex items-center space-x-1.5 px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors border border-blue-200 shadow-xs cursor-pointer"
                                 title="Add Single Payment"
@@ -877,6 +894,15 @@ export default function ClientPayoutNamesTab({
           setProfileIdentifierTargetPayoutName(null);
         }}
         payoutName={profileIdentifierTargetPayoutName}
+      />
+
+      <EditPayoutNameModal
+        isOpen={isEditPayoutNameModalOpen}
+        onClose={() => {
+          setIsEditPayoutNameModalOpen(false);
+          setEditingPayoutName(null);
+        }}
+        payoutName={editingPayoutName}
       />
     </div>
   );
