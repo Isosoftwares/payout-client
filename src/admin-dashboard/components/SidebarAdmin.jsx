@@ -21,6 +21,7 @@ const navigation = [
   { name: "Payments", href: "/dashboard/payments", icon: SparklesIcon },
   { name: "Daily Report", href: "/dashboard/daily-report", icon: CalendarDaysIcon },
   { name: "Process Payouts", href: "/dashboard/process-payouts", icon: SparklesIcon },
+  { name: "Processed Payments", href: "/dashboard/processed-payments", icon: ClockIcon },
   { name: "Fee Ledger", href: "/dashboard/fee-ledger", icon: SparklesIcon },
   { name: "Profile", href: "/dashboard/profile", icon: UserIcon },
   { name: "Support", href: "/dashboard/supports", icon: UserIcon },

@@ -917,6 +917,7 @@ function ClientDetails() {
           {/* Tab 1: Payout Names */}
           {activeTab === "payout-names" && (
             <ClientPayoutNamesTab
+              clientId={_id}
               clientName={
                 client?.profile?.firstName
                   ? `${client.profile.firstName} ${client.profile.lastName || ""}`.trim()

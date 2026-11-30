@@ -39,6 +39,7 @@ import AdminPayoutRequests from "./admin-dashboard/payouts/AdminPayoutRequests";
 import AdminAllocationRequests from "./admin-dashboard/payouts/AdminAllocationRequests";
 import AdminPayments from "./admin-dashboard/payments/AdminPayments";
 import ProcessPayouts from "./admin-dashboard/payouts/ProcessPayouts";
+import ProcessedPayments from "./admin-dashboard/payouts/ProcessedPayments";
 import FeeLedger from "./admin-dashboard/ledger/FeeLedger";
 import AdminTransactions from "./admin-dashboard/transactions/AdminTransactions";
 import AdminDailyReport from "./admin-dashboard/reports/AdminDailyReport";
@@ -126,6 +127,7 @@ function App() {
                     <Route path="payout-names" element={<AdminPayoutNames />} />
                     <Route path="allocation-requests" element={<AdminAllocationRequests />} />
                     <Route path="process-payouts" element={<ProcessPayouts />} />
+                    <Route path="processed-payments" element={<ProcessedPayments />} />
                     <Route path="payments" element={<AdminPayments />} />
                     <Route path="daily-report" element={<AdminDailyReport />} />
                     <Route path="fee-ledger" element={<FeeLedger />} />

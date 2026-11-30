@@ -1,4 +1,6 @@
 import React, { useState, useMemo } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import useAxiosPrivate from "../../hooks/useAxiosPrivate";
 import {
   MagnifyingGlassIcon,
   ArrowDownTrayIcon,
@@ -13,6 +15,7 @@ import {
   CalendarDaysIcon,
   PencilSquareIcon,
   IdentificationIcon,
+  TrashIcon,
 } from "@heroicons/react/24/outline";
 import { toast } from "react-toastify";
 import PayoutNameLogsModal from "../../components/PayoutNameLogsModal";
@@ -22,6 +25,7 @@ import EditProfileIdentifierModal from "../../components/EditProfileIdentifierMo
 import EditPayoutNameModal from "../payouts/EditPayoutNameModal";
 
 export default function ClientPayoutNamesTab({
+  clientId,
   clientName,
   payoutNames = [],
   isLoadingNames = false,
@@ -31,6 +35,8 @@ export default function ClientPayoutNamesTab({
   onOpenCreateSpecific,
   onOpenUploadBacklog,
 }) {
+  const axios = useAxiosPrivate();
+  const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [subaccountFilter, setSubaccountFilter] = useState("all");
@@ -66,6 +72,26 @@ export default function ClientPayoutNamesTab({
   const handleOpenEditIdentifier = (pn) => {
     setProfileIdentifierTargetPayoutName(pn);
     setIsProfileIdentifierModalOpen(true);
+  };
+
+  const { mutate: deletePayoutName, isPending: isDeleting } = useMutation({
+    mutationFn: (id) => axios.delete(`/payout-names/${id}`),
+    onSuccess: (res) => {
+      toast.success(res.data.message || "Payout name deleted successfully");
+      if (clientId) {
+        queryClient.invalidateQueries(["payout-names", clientId]);
+        queryClient.invalidateQueries(["client", clientId]);
+      }
+      queryClient.invalidateQueries(["admin-payout-names"]);
+    },
+    onError: (err) =>
+      toast.error(err?.response?.data?.message || "Failed to delete payout name"),
+  });
+
+  const handleDelete = (id) => {
+    if (window.confirm("Are you sure you want to delete this payout name?")) {
+      deletePayoutName(id);
+    }
   };
 
   // Filtered names based on search and filters
@@ -848,6 +874,27 @@ export default function ClientPayoutNamesTab({
                               >
                                 <DocumentTextIcon className="w-3.5 h-3.5" />
                                 <span>Logs</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(pn._id)}
+                                disabled={
+                                  isDeleting ||
+                                  pn.status === "claimed" ||
+                                  Boolean(pn.claimedForSubaccount)
+                                }
+                                className={`p-1.5 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 ${
+                                  pn.status === "claimed" || pn.claimedForSubaccount
+                                    ? "cursor-not-allowed"
+                                    : "cursor-pointer"
+                                }`}
+                                title={
+                                  pn.status === "claimed" || pn.claimedForSubaccount
+                                    ? "Cannot delete claimed payout names"
+                                    : "Delete"
+                                }
+                              >
+                                <TrashIcon className="w-4 h-4" />
                               </button>
                             </div>
                           </td>
