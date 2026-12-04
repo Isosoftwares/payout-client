@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import useAxiosPrivate from '../../hooks/useAxiosPrivate';
 import useAuth from '../../hooks/useAuth';
+import SearchableSelect from '../../components/SearchableSelect';
 import { toast } from 'react-toastify';
 import {
   MagnifyingGlassIcon,
@@ -265,26 +266,29 @@ export default function ProcessedPayments() {
             <label className="block text-xs font-medium text-gray-600 mb-1">
               Client {selectedAdminId !== 'all' ? '(Added by Admin)' : ''}
             </label>
-            <select
+            <SearchableSelect
               value={selectedClientId}
-              onChange={(e) => {
-                setSelectedClientId(e.target.value);
+              disabled={isLoadingClients}
+              searchPlaceholder="Search client name or email..."
+              placeholder={isLoadingClients ? 'Loading clients...' : `All Clients (${clients.length})`}
+              onChange={(val) => {
+                setSelectedClientId(val);
                 setPage(1);
               }}
-              disabled={isLoadingClients}
-              className="block w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100"
-            >
-              <option value="all">
-                {isLoadingClients ? 'Loading clients...' : `All Clients (${clients.length})`}
-              </option>
-              {clients.map((c) => (
-                <option key={c._id} value={c._id}>
-                  {c.profile?.firstName
+              options={[
+                {
+                  value: 'all',
+                  label: isLoadingClients ? 'Loading clients...' : `All Clients (${clients.length})`,
+                },
+                ...clients.map((c) => ({
+                  value: c._id,
+                  label: c.profile?.firstName
                     ? `${c.profile.firstName} ${c.profile.lastName || ''}`.trim()
-                    : c.email}
-                </option>
-              ))}
-            </select>
+                    : c.email,
+                  sublabel: c.profile?.firstName ? c.email : undefined,
+                })),
+              ]}
+            />
           </div>
 
           {/* Start Date */}

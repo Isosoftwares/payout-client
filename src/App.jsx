@@ -43,6 +43,7 @@ import ProcessedPayments from "./admin-dashboard/payouts/ProcessedPayments";
 import FeeLedger from "./admin-dashboard/ledger/FeeLedger";
 import AdminTransactions from "./admin-dashboard/transactions/AdminTransactions";
 import AdminDailyReport from "./admin-dashboard/reports/AdminDailyReport";
+import MaturedReceivedReport from "./admin-dashboard/reports/MaturedReceivedReport";
 import ClientDailyReport from "./website/reports/ClientDailyReport";
 
 function App() {
@@ -130,6 +131,7 @@ function App() {
                     <Route path="processed-payments" element={<ProcessedPayments />} />
                     <Route path="payments" element={<AdminPayments />} />
                     <Route path="daily-report" element={<AdminDailyReport />} />
+                    <Route path="matured-received" element={<MaturedReceivedReport />} />
                     <Route path="fee-ledger" element={<FeeLedger />} />
                     <Route path="transactions" element={<AdminTransactions />} />
                     <Route path="clients" element={<Clients />} />

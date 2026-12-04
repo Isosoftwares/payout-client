@@ -20,6 +20,7 @@ const navigation = [
   { name: "Allocation Requests", href: "/dashboard/allocation-requests", icon: DocumentPlusIcon, key: "allocation-requests" },
   { name: "Payments", href: "/dashboard/payments", icon: SparklesIcon },
   { name: "Daily Report", href: "/dashboard/daily-report", icon: CalendarDaysIcon },
+  { name: "Matured & Received", href: "/dashboard/matured-received", icon: CalendarDaysIcon },
   { name: "Process Payouts", href: "/dashboard/process-payouts", icon: SparklesIcon },
   { name: "Processed Payments", href: "/dashboard/processed-payments", icon: ClockIcon },
   { name: "Fee Ledger", href: "/dashboard/fee-ledger", icon: SparklesIcon },
