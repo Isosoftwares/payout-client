@@ -12,7 +12,6 @@ import {
   FunnelIcon,
   CheckCircleIcon,
   ClockIcon,
-  BanknotesIcon,
 } from "@heroicons/react/24/outline";
 
 const getMonthRange = (offsetMonths = 0) => {
@@ -89,7 +88,6 @@ export default function MaturedReceivedReport() {
   const totals = totalsRes?.data?.data || {
     matured: { count: 0, totalAmount: 0 },
     received: { count: 0, totalAmount: 0 },
-    combined: { count: 0, totalAmount: 0 },
   };
 
   // API 2: Paginated Records
@@ -414,73 +412,59 @@ export default function MaturedReceivedReport() {
         </div>
       </div>
 
-      {/* Totals Summary Cards (from /totals API) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-green-200 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-green-700 uppercase tracking-wide">
-              Total Matured
-            </p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">
-              {isLoadingTotals
-                ? "..."
-                : `$${(totals.matured?.totalAmount || 0).toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}`}
-            </p>
-            <p className="text-xs text-gray-500 mt-1">
-              {isLoadingTotals ? "..." : `${totals.matured?.count || 0} payments`}
-            </p>
+      {/* Totals Summary Cards (from /totals API, shown based on selected Status) */}
+      <div
+        className={`grid grid-cols-1 ${
+          paymentStatus === "all" ? "md:grid-cols-2" : ""
+        } gap-4`}
+      >
+        {(paymentStatus === "all" || paymentStatus === "matured") && (
+          <div className="bg-white p-5 rounded-xl border border-green-200 shadow-xs flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold text-green-700 uppercase tracking-wide">
+                Total Matured
+              </p>
+              <p className="text-2xl font-bold text-gray-900 mt-1">
+                {isLoadingTotals
+                  ? "..."
+                  : `$${(totals.matured?.totalAmount || 0).toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}`}
+              </p>
+              <p className="text-xs text-gray-500 mt-1">
+                {isLoadingTotals ? "..." : `${totals.matured?.count || 0} payments`}
+              </p>
+            </div>
+            <div className="p-3 bg-green-50 rounded-lg">
+              <CheckCircleIcon className="h-6 w-6 text-green-600" />
+            </div>
           </div>
-          <div className="p-3 bg-green-50 rounded-lg">
-            <CheckCircleIcon className="h-6 w-6 text-green-600" />
-          </div>
-        </div>
+        )}
 
-        <div className="bg-white p-5 rounded-xl border border-amber-200 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide">
-              Total Received (Pending Maturity)
-            </p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">
-              {isLoadingTotals
-                ? "..."
-                : `$${(totals.received?.totalAmount || 0).toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}`}
-            </p>
-            <p className="text-xs text-gray-500 mt-1">
-              {isLoadingTotals ? "..." : `${totals.received?.count || 0} payments`}
-            </p>
+        {(paymentStatus === "all" || paymentStatus === "received") && (
+          <div className="bg-white p-5 rounded-xl border border-amber-200 shadow-xs flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide">
+                Total Received (Pending Maturity)
+              </p>
+              <p className="text-2xl font-bold text-gray-900 mt-1">
+                {isLoadingTotals
+                  ? "..."
+                  : `$${(totals.received?.totalAmount || 0).toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}`}
+              </p>
+              <p className="text-xs text-gray-500 mt-1">
+                {isLoadingTotals ? "..." : `${totals.received?.count || 0} payments`}
+              </p>
+            </div>
+            <div className="p-3 bg-amber-50 rounded-lg">
+              <ClockIcon className="h-6 w-6 text-amber-600" />
+            </div>
           </div>
-          <div className="p-3 bg-amber-50 rounded-lg">
-            <ClockIcon className="h-6 w-6 text-amber-600" />
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-xl border border-blue-200 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-blue-700 uppercase tracking-wide">
-              Combined (Matured + Received)
-            </p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">
-              {isLoadingTotals
-                ? "..."
-                : `$${(totals.combined?.totalAmount || 0).toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}`}
-            </p>
-            <p className="text-xs text-gray-500 mt-1">
-              {isLoadingTotals ? "..." : `${totals.combined?.count || 0} total payments`}
-            </p>
-          </div>
-          <div className="p-3 bg-blue-50 rounded-lg">
-            <BanknotesIcon className="h-6 w-6 text-blue-600" />
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Paginated Records Table (from /records API) */}
