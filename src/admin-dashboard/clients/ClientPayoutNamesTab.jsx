@@ -875,27 +875,31 @@ export default function ClientPayoutNamesTab({
                                 <DocumentTextIcon className="w-3.5 h-3.5" />
                                 <span>Logs</span>
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDelete(pn._id)}
-                                disabled={
-                                  isDeleting ||
-                                  pn.status === "claimed" ||
-                                  Boolean(pn.claimedForSubaccount)
-                                }
-                                className={`p-1.5 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 ${
-                                  pn.status === "claimed" || pn.claimedForSubaccount
-                                    ? "cursor-not-allowed"
-                                    : "cursor-pointer"
-                                }`}
-                                title={
-                                  pn.status === "claimed" || pn.claimedForSubaccount
-                                    ? "Cannot delete claimed payout names"
-                                    : "Delete"
-                                }
-                              >
-                                <TrashIcon className="w-4 h-4" />
-                              </button>
+                              {(() => {
+                                const isClaimed =
+                                  pn.status === "claimed" || Boolean(pn.claimedForSubaccount);
+                                const hasReceived =
+                                  (Boolean(pn.paymentStatus) && pn.paymentStatus !== "not_received") ||
+                                  (pn.paymentReceivedCount || 0) > 0;
+                                const cannotDelete = isClaimed && hasReceived;
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDelete(pn._id)}
+                                    disabled={isDeleting || cannotDelete}
+                                    className={`p-1.5 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 ${
+                                      cannotDelete ? "cursor-not-allowed" : "cursor-pointer"
+                                    }`}
+                                    title={
+                                      cannotDelete
+                                        ? "Cannot delete claimed payout names that have received payments"
+                                        : "Delete"
+                                    }
+                                  >
+                                    <TrashIcon className="w-4 h-4" />
+                                  </button>
+                                );
+                              })()}
                             </div>
                           </td>
                         </tr>
