@@ -35,6 +35,7 @@ export default function MaturedReceivedReport() {
   const currentAdminId = auth?.userId || auth?.user?._id || auth?._id || "";
 
   const initialRange = getMonthRange(0);
+  const [viewMode, setViewMode] = useState("names");
   const [selectedAdminId, setSelectedAdminId] = useState("all");
   const [selectedClientId, setSelectedClientId] = useState("all");
   const [startDate, setStartDate] = useState(initialRange.startDate);
@@ -59,6 +60,7 @@ export default function MaturedReceivedReport() {
 
   const buildParams = (overrides = {}) => {
     const params = new URLSearchParams();
+    params.set("view", overrides.view ?? viewMode);
     params.set("adminId", overrides.adminId ?? selectedAdminId);
     params.set("clientId", overrides.clientId ?? selectedClientId);
     if (startDate) params.set("startDate", startDate);
@@ -76,6 +78,7 @@ export default function MaturedReceivedReport() {
   const { data: totalsRes, isLoading: isLoadingTotals } = useQuery({
     queryKey: [
       "matured-received-totals",
+      viewMode,
       selectedAdminId,
       selectedClientId,
       startDate,
@@ -98,6 +101,7 @@ export default function MaturedReceivedReport() {
   } = useQuery({
     queryKey: [
       "matured-received-records",
+      viewMode,
       selectedAdminId,
       selectedClientId,
       startDate,
@@ -169,13 +173,16 @@ export default function MaturedReceivedReport() {
       setIsExporting(true);
       const res = await axios.get(
         `/reports/matured-received/records?${buildParams({
+          view: viewMode,
           includeStatus: true,
           limit: "all",
         })}`
       );
       const allRecords = res?.data?.data?.records || [];
       if (allRecords.length === 0) {
-        toast.info("No records available to export for this selection.");
+        toast.info(
+          `No ${viewMode === "names" ? "payout names" : "records"} available to export for this selection.`
+        );
         return;
       }
 
@@ -190,7 +197,7 @@ export default function MaturedReceivedReport() {
         "Routing Number",
         "Amount (USD)",
         "Status",
-        "Source File",
+        viewMode === "names" ? "Payments Count" : "Source File",
       ];
 
       const lines = [
@@ -200,13 +207,15 @@ export default function MaturedReceivedReport() {
             formatDate(rec.paymentReceivedDate),
             formatDate(rec.maturityDate),
             formatClientName(rec.allocatedTo),
-            rec.claimedForSubaccount?.name || "—",
+            rec.claimedForSubaccount?.username || rec.claimedForSubaccount?.name || "—",
             rec.name || "",
             rec.accountNumber || "",
             rec.routingNumber || "",
             (rec.amount || 0).toFixed(2),
             rec.paymentStatus || "",
-            rec.uploadFileName || "Manual",
+            viewMode === "names"
+              ? rec.unpaidRecordCount || 1
+              : rec.uploadFileName || "Manual",
           ]
             .map(escapeCSV)
             .join(",")
@@ -217,7 +226,10 @@ export default function MaturedReceivedReport() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.setAttribute("download", `matured_received_${startDate}_to_${endDate}.csv`);
+      link.setAttribute(
+        "download",
+        `matured_received_${viewMode}_${startDate}_to_${endDate}.csv`
+      );
       document.body.appendChild(link);
       link.click();
       link.parentNode.removeChild(link);
@@ -236,10 +248,43 @@ export default function MaturedReceivedReport() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Matured &amp; Received</h1>
           <p className="mt-1 text-sm text-gray-600">
-            View totals and paginated records of matured and received payments by client, admin, and period.
+            {viewMode === "names"
+              ? "Showing accumulated payout names (1 row per name — matches Process Payouts)."
+              : "Showing individual payment upload records (multiple rows per name if paid multiple times)."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {/* View Mode Switcher */}
+          <div className="inline-flex rounded-lg border border-gray-300 bg-gray-100 p-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode("names");
+                setPage(1);
+              }}
+              className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors cursor-pointer ${
+                viewMode === "names"
+                  ? "bg-white text-blue-700 shadow-xs"
+                  : "text-gray-600 hover:text-gray-900"
+              }`}
+            >
+              Payout Names
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode("records");
+                setPage(1);
+              }}
+              className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors cursor-pointer ${
+                viewMode === "records"
+                  ? "bg-white text-blue-700 shadow-xs"
+                  : "text-gray-600 hover:text-gray-900"
+              }`}
+            >
+              Payment Records
+            </button>
+          </div>
           {currentAdminId && (
             <button
               type="button"
@@ -433,7 +478,15 @@ export default function MaturedReceivedReport() {
                     })}`}
               </p>
               <p className="text-xs text-gray-500 mt-1">
-                {isLoadingTotals ? "..." : `${totals.matured?.count || 0} payments`}
+                {isLoadingTotals
+                  ? "..."
+                  : viewMode === "names"
+                  ? `${totals.matured?.count || 0} ${
+                      (totals.matured?.count || 0) === 1 ? "name" : "names"
+                    }`
+                  : `${totals.matured?.count || 0} ${
+                      (totals.matured?.count || 0) === 1 ? "payment record" : "payment records"
+                    }`}
               </p>
             </div>
             <div className="p-3 bg-green-50 rounded-lg">
@@ -457,7 +510,15 @@ export default function MaturedReceivedReport() {
                     })}`}
               </p>
               <p className="text-xs text-gray-500 mt-1">
-                {isLoadingTotals ? "..." : `${totals.received?.count || 0} payments`}
+                {isLoadingTotals
+                  ? "..."
+                  : viewMode === "names"
+                  ? `${totals.received?.count || 0} ${
+                      (totals.received?.count || 0) === 1 ? "name" : "names"
+                    }`
+                  : `${totals.received?.count || 0} ${
+                      (totals.received?.count || 0) === 1 ? "payment record" : "payment records"
+                    }`}
               </p>
             </div>
             <div className="p-3 bg-amber-50 rounded-lg">
@@ -498,7 +559,7 @@ export default function MaturedReceivedReport() {
                   Status
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">
-                  Source
+                  {viewMode === "names" ? "Payments" : "Source"}
                 </th>
               </tr>
             </thead>
@@ -506,13 +567,13 @@ export default function MaturedReceivedReport() {
               {isLoadingRecords ? (
                 <tr>
                   <td colSpan="9" className="p-8 text-center text-sm text-gray-500">
-                    Loading records...
+                    Loading {viewMode === "names" ? "payout names" : "payment records"}...
                   </td>
                 </tr>
               ) : records.length === 0 ? (
                 <tr>
                   <td colSpan="9" className="p-8 text-center text-sm text-gray-500">
-                    No matured or received records found for the selected filters.
+                    No matured or received {viewMode === "names" ? "payout names" : "records"} found for the selected filters.
                   </td>
                 </tr>
               ) : (
@@ -531,7 +592,7 @@ export default function MaturedReceivedReport() {
                       )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-xs text-gray-600">
-                      {rec.claimedForSubaccount?.name || "—"}
+                      {rec.claimedForSubaccount?.username || rec.claimedForSubaccount?.name || "—"}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
                       {rec.name}
@@ -560,7 +621,22 @@ export default function MaturedReceivedReport() {
                       </span>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-xs text-gray-500">
-                      {rec.uploadFileName || "Manual"}
+                      {viewMode === "names" ? (
+                        rec.unpaidRecordCount > 0 ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full font-medium bg-blue-50 text-blue-700">
+                            {rec.unpaidRecordCount}{" "}
+                            {rec.unpaidRecordCount === 1 ? "payment" : "payments"}
+                          </span>
+                        ) : rec.lastPaymentSnapshot?.amount ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full font-medium bg-blue-50 text-blue-700">
+                            1 payment
+                          </span>
+                        ) : (
+                          "—"
+                        )
+                      ) : (
+                        rec.uploadFileName || "Manual"
+                      )}
                     </td>
                   </tr>
                 ))
@@ -573,7 +649,8 @@ export default function MaturedReceivedReport() {
         <div className="flex items-center justify-between border-t border-gray-200 bg-white px-4 py-3 sm:px-6">
           <div className="text-xs text-gray-600">
             Showing page <span className="font-semibold">{page}</span> of{" "}
-            <span className="font-semibold">{totalPages}</span> ({total} records)
+            <span className="font-semibold">{totalPages}</span> ({total}{" "}
+            {viewMode === "names" ? "names" : "records"})
             {isFetchingRecords && <span className="ml-2 text-blue-600">Updating...</span>}
           </div>
           <div className="flex items-center gap-2">
